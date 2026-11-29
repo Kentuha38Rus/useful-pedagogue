@@ -142,7 +142,7 @@ const TourOverlay = ({
         >
           <div style={{ fontSize: 11, opacity: 0.85 }}>
             {section.icon} {section.title}
-            {chainPos >= 0 && chainTotal > 1
+            {chainIndex >= 0 && chainTotal > 1
               ? ` · раздел ${chainIndex + 1} из ${chainTotal}`
               : ''}{' '}
             · шаг {stepIndex + 1} из {total}
