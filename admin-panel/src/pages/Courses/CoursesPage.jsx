@@ -37,7 +37,7 @@ const CoursesPage = () => {
 
   return (
     <div>
-      <div className="page-head">
+      <div className="page-head" data-tour="courses-header">
         <h1>Курсы</h1>
         <Button onClick={() => setShowForm(!showForm)}>
           {showForm ? 'Отмена' : '+ Создать курс'}
@@ -72,9 +72,9 @@ const CoursesPage = () => {
       {loading ? (
         <div>Загрузка...</div>
       ) : (
-        <div style={{ display: 'grid', gap: '15px' }}>
+        <div data-tour="courses-list" style={{ display: 'grid', gap: '15px' }}>
           {courses.map(course => (
-            <Card key={course.id} style={{ padding: '15px' }}>
+            <Card key={course.id} data-tour="course-card" style={{ padding: '15px' }}>
               <h3>{course.name}</h3>
               <p>{course.description}</p>
               <p>Цена: {course.price} ₽</p>

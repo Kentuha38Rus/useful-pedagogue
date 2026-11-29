@@ -354,7 +354,7 @@ const GroupsPage = () => {
 
   return (
     <div>
-      <div className="page-head">
+      <div className="page-head" data-tour="groups-header">
         <h1>Группы</h1>
         <Button
           type="button"
@@ -570,11 +570,11 @@ const GroupsPage = () => {
             </select>
           </div>
 
-          <div style={{ display: 'grid', gap: '15px' }}>
+          <div data-tour="groups-list" style={{ display: 'grid', gap: '15px' }}>
           {groups.map((group) => {
             const isExpanded = Boolean(expandedGroups[group.id]);
             return (
-              <Card key={group.id} style={{ padding: 0, overflow: 'hidden' }}>
+              <Card key={group.id} data-tour="group-card" style={{ padding: 0, overflow: 'hidden' }}>
                 <button
                   type="button"
                   onClick={() => toggleGroup(group.id)}

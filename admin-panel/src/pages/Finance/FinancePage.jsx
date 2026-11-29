@@ -602,6 +602,7 @@ const FinancePage = () => {
   return (
     <div>
       <div
+        data-tour="finance-header"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -638,7 +639,10 @@ const FinancePage = () => {
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
+      <div
+        data-tour="finance-filters"
+        style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}
+      >
         <select value={mode} onChange={(e) => setMode(e.target.value)} style={{ ...selectStyle, width: 150 }}>
           <option value="month">Месяц</option>
           <option value="quarter">Квартал</option>
@@ -683,7 +687,7 @@ const FinancePage = () => {
         </span>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+      <div data-tour="finance-tabs" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
         {tabButton('overview', 'Обзор')}
         {tabButton('transactions', 'Операции')}
         {tabButton('payments', 'Оплаты родителей')}
@@ -701,6 +705,7 @@ const FinancePage = () => {
       {!loading && tab === 'overview' && summary && (
         <>
           <div
+            data-tour="finance-summary"
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
@@ -734,7 +739,7 @@ const FinancePage = () => {
             </Card>
           </div>
 
-          <Card style={{ padding: 16, marginBottom: 16 }}>
+          <Card data-tour="finance-chart" style={{ padding: 16, marginBottom: 16 }}>
             <h3 style={{ marginTop: 0 }}>Доходы и расходы по месяцам</h3>
             {summary.monthly.length === 0 ? (
               <div style={{ color: '#64748b' }}>За период операций нет</div>

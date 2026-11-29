@@ -176,7 +176,7 @@ const SalaryPage = () => {
     <div>
       <h1>Зарплата преподавателей</h1>
 
-      <Card style={{ marginBottom: '20px', padding: '20px' }}>
+      <Card data-tour="salary-filters" style={{ marginBottom: '20px', padding: '20px' }}>
         <div style={{ display: 'flex', gap: '15px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <label>
             <div style={{ marginBottom: '5px', fontSize: '13px', color: '#555' }}>С даты:</div>
@@ -231,6 +231,7 @@ const SalaryPage = () => {
 
           <div className="table-scroll">
             <table
+              data-tour="salary-report"
               className="data-table"
               style={{ width: '100%', borderCollapse: 'collapse', background: 'white' }}
             >

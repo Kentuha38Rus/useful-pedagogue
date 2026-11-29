@@ -93,6 +93,7 @@ const BranchesPage = () => {
   return (
     <div>
       <div
+        data-tour="branches-header"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -117,9 +118,9 @@ const BranchesPage = () => {
         </Card>
       )}
 
-      <div style={{ display: 'grid', gap: 12 }}>
+      <div data-tour="branches-list" style={{ display: 'grid', gap: 12 }}>
         {(branches || []).map((branch) => (
-          <Card key={branch.id} style={{ padding: 16 }}>
+          <Card key={branch.id} data-tour="branch-card" style={{ padding: 16 }}>
             <div
               style={{
                 display: 'flex',

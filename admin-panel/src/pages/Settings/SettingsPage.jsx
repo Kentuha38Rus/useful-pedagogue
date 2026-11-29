@@ -120,6 +120,7 @@ const SettingsPage = () => {
       <h1 style={{ marginTop: 0 }}>Настройки центра</h1>
 
       <div
+        data-tour="settings-timezone"
         style={{
           background: '#fff',
           borderRadius: 12,

@@ -106,7 +106,7 @@ const UsersPage = () => {
 
   return (
     <div>
-      <div className="page-head">
+      <div className="page-head" data-tour="users-header">
         <h1>Пользователи</h1>
         <Button onClick={() => setShowCreateUser(true)}>
           + Создать пользователя
@@ -241,6 +241,7 @@ const UsersPage = () => {
             return (
               <Card
                 key={user.id}
+                data-tour="user-card"
                 style={{
                   marginBottom: 10,
                   padding: 0,

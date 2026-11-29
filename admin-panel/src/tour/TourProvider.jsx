@@ -29,6 +29,30 @@ const writeSeen = (map) => {
   }
 };
 
+const isAdminArea = () => Boolean(document.querySelector('.admin-shell'));
+
+/** Прямоугольник, охватывающий все подсвечиваемые элементы. */
+const unionRect = (elements) => {
+  const rects = (elements || [])
+    .map((element) => {
+      try {
+        return element.getBoundingClientRect();
+      } catch (_) {
+        return null;
+      }
+    })
+    .filter((rect) => rect && (rect.width > 0 || rect.height > 0));
+
+  if (!rects.length) return null;
+
+  const top = Math.min(...rects.map((rect) => rect.top));
+  const left = Math.min(...rects.map((rect) => rect.left));
+  const bottom = Math.max(...rects.map((rect) => rect.bottom));
+  const right = Math.max(...rects.map((rect) => rect.right));
+
+  return { top, left, bottom, right, width: right - left, height: bottom - top };
+};
+
 export const useTour = () =>
   useContext(TourContext) || {
     enabled: false,
@@ -40,50 +64,48 @@ export const useTour = () =>
   };
 
 const TourOverlay = ({ section, step, stepIndex, rect, onNext, onPrev, onStop }) => {
-  const width = 360;
+  const width = 380;
   const total = section.steps.length;
   const isLast = stepIndex === total - 1;
+
+  const estimatedHeight = step.tip ? 330 : 280;
 
   let top;
   let left;
   if (rect) {
-    const estimated = 270;
     const below = rect.bottom + 14;
     top =
-      below + estimated < window.innerHeight
+      below + estimatedHeight < window.innerHeight
         ? below
-        : Math.max(12, rect.top - estimated - 14);
+        : Math.max(12, rect.top - estimatedHeight - 14);
     left = Math.min(
       Math.max(12, rect.left + rect.width / 2 - width / 2),
       window.innerWidth - width - 12
     );
   } else {
-    top = Math.max(12, (window.innerHeight - 280) / 2);
+    top = Math.max(12, (window.innerHeight - estimatedHeight) / 2);
     left = Math.max(12, (window.innerWidth - width) / 2);
   }
 
   return (
-    <div
-      style={{ position: 'fixed', inset: 0, zIndex: 2100 }}
-      onClick={() => onStop()}
-    >
+    <div style={{ position: 'fixed', inset: 0, zIndex: 2100 }} onClick={() => onStop()}>
       {rect ? (
         <div
           style={{
             position: 'fixed',
-            top: rect.top - 4,
-            left: rect.left - 4,
-            width: rect.width + 8,
-            height: rect.height + 8,
-            borderRadius: 12,
+            top: rect.top - 6,
+            left: rect.left - 6,
+            width: rect.width + 12,
+            height: rect.height + 12,
+            borderRadius: 14,
             border: '2px solid #60a5fa',
-            boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.65)',
+            boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.66)',
             pointerEvents: 'none',
             transition: 'all .2s ease',
           }}
         />
       ) : (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)' }} />
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.66)' }} />
       )}
 
       <div
@@ -110,24 +132,31 @@ const TourOverlay = ({ section, step, stepIndex, rect, onNext, onPrev, onStop })
           <div style={{ fontSize: 11, opacity: 0.85 }}>
             {section.icon} {section.title} · шаг {stepIndex + 1} из {total}
           </div>
-          <div style={{ fontSize: 16, fontWeight: 700, marginTop: 3 }}>
-            {step.title}
-          </div>
+          <div style={{ fontSize: 16, fontWeight: 700, marginTop: 3 }}>{step.title}</div>
         </div>
 
         <div style={{ padding: 16 }}>
-          <div style={{ fontSize: 13, lineHeight: 1.5, color: '#334155' }}>
-            {step.body}
-          </div>
+          <div style={{ fontSize: 13, lineHeight: 1.55, color: '#334155' }}>{step.body}</div>
 
-          <div
-            style={{
-              height: 4,
-              borderRadius: 4,
-              background: '#e2e8f0',
-              marginTop: 14,
-            }}
-          >
+          {step.tip && (
+            <div
+              style={{
+                marginTop: 12,
+                padding: '10px 12px',
+                borderRadius: 10,
+                background: '#eff6ff',
+                border: '1px solid #bfdbfe',
+                color: '#1e3a8a',
+                fontSize: 12.5,
+                lineHeight: 1.5,
+              }}
+            >
+              <strong>Что будет: </strong>
+              {step.tip}
+            </div>
+          )}
+
+          <div style={{ height: 4, borderRadius: 4, background: '#e2e8f0', marginTop: 14 }}>
             <div
               style={{
                 height: 4,
@@ -234,6 +263,7 @@ export const TourProvider = ({ children }) => {
   const start = useCallback((key) => {
     const target = findSectionByKey(key);
     if (!target) return;
+    if (!isAdminArea()) return;
     setActiveKey(key);
     setStepIndex(0);
     setRect(null);
@@ -252,11 +282,8 @@ export const TourProvider = ({ children }) => {
 
   const next = useCallback(() => {
     if (!section) return;
-    if (stepIndex >= section.steps.length - 1) {
-      stop(true);
-    } else {
-      setStepIndex((value) => value + 1);
-    }
+    if (stepIndex >= section.steps.length - 1) stop(true);
+    else setStepIndex((value) => value + 1);
   }, [section, stepIndex, stop]);
 
   const prev = useCallback(() => {
@@ -267,9 +294,8 @@ export const TourProvider = ({ children }) => {
     (path) => {
       const target = findSectionByPath(path);
       if (!target) return;
-      if (location.pathname === path) {
-        start(target.key);
-      } else {
+      if (location.pathname === path) start(target.key);
+      else {
         setPendingKey(target.key);
         navigate(path);
       }
@@ -289,7 +315,7 @@ export const TourProvider = ({ children }) => {
         setActiveKey(null);
         setStepIndex(0);
         setPendingKey(null);
-      } else if (currentSection) {
+      } else if (currentSection && isAdminArea()) {
         setActiveKey(currentSection.key);
         setStepIndex(0);
       }
@@ -303,13 +329,36 @@ export const TourProvider = ({ children }) => {
     setStepIndex(0);
   }, []);
 
-  // Автозапуск экскурсии на странице, которую ещё не проходили
+  // Не показываем обучение вне админки (например, на странице входа)
+  useEffect(() => {
+    if (activeKey && !isAdminArea()) {
+      setActiveKey(null);
+      setStepIndex(0);
+      setRect(null);
+    }
+  }, [location.pathname, activeKey]);
+
+  // Закрываем экскурсию, если ушли с её страницы
+  useEffect(() => {
+    if (!activeKey) return;
+    const target = findSectionByKey(activeKey);
+    if (!target || target.path !== location.pathname) {
+      setActiveKey(null);
+      setStepIndex(0);
+      setRect(null);
+    }
+  }, [location.pathname, activeKey]);
+
+  // Автозапуск на странице, которую ещё не проходили
   useEffect(() => {
     if (!enabled || activeKey || pendingKey) return undefined;
     const target = findSectionByPath(location.pathname);
     if (!target) return undefined;
     if (readSeen()[target.key]) return undefined;
+    if (!isAdminArea()) return undefined;
+
     const timer = setTimeout(() => {
+      if (!isAdminArea()) return;
       setActiveKey(target.key);
       setStepIndex(0);
     }, 900);
@@ -322,6 +371,7 @@ export const TourProvider = ({ children }) => {
     const target = findSectionByKey(pendingKey);
     if (target && location.pathname === target.path) {
       const timer = setTimeout(() => {
+        if (!isAdminArea()) return;
         setActiveKey(pendingKey);
         setStepIndex(0);
         setPendingKey(null);
@@ -331,43 +381,74 @@ export const TourProvider = ({ children }) => {
     return undefined;
   }, [pendingKey, location.pathname]);
 
-  // Измерение подсвечиваемого элемента
+  // Измерение подсвечиваемых элементов + управление мобильным меню
   useEffect(() => {
     if (!step) {
       setRect(null);
       return undefined;
     }
 
-    let element = null;
-    try {
-      element = step.target ? step.target() : null;
-    } catch (_) {
-      element = null;
-    }
-
-    if (!element) {
-      setRect(null);
-      return undefined;
-    }
-
-    try {
-      element.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    } catch (_) {
-      /* noop */
-    }
-
-    const measure = () => {
+    const resolveElements = () => {
       try {
-        setRect(element.getBoundingClientRect());
+        const found = step.target ? step.target() : null;
+        if (!found) return [];
+        if (Array.isArray(found)) return found.filter(Boolean);
+        if (found.length !== undefined && !found.getBoundingClientRect) {
+          return Array.from(found).filter(Boolean);
+        }
+        return [found];
       } catch (_) {
-        setRect(null);
+        return [];
       }
     };
 
-    const timer = setTimeout(measure, 420);
-    // Страницы с загрузкой данных: элементы могут появиться позже
+    let elements = resolveElements().filter(
+      (element) => element && element.getBoundingClientRect
+    );
+
+    if (!elements.length) {
+      // Элемент мог ещё не отрисоваться — попробуем позже
+      setRect(null);
+    }
+
+    // На телефоне подсветка пункта меню должна открыть меню
+    const first = elements[0] || null;
+    const inSidebar = Boolean(
+      first && first.closest && first.closest('.admin-sidebar')
+    );
+    const sidebar = document.querySelector('.admin-sidebar');
+    const sidebarOpen = Boolean(sidebar && sidebar.classList.contains('is-open'));
+
+    if (inSidebar && !sidebarOpen) {
+      window.dispatchEvent(new CustomEvent('admin-tour:open-menu'));
+    } else if (!inSidebar && sidebarOpen) {
+      window.dispatchEvent(new CustomEvent('admin-tour:close-menu'));
+    }
+
+    if (first) {
+      try {
+        first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      } catch (_) {
+        /* noop */
+      }
+    }
+
+    const measure = () => {
+      const current = resolveElements().filter(
+        (element) => element && element.getBoundingClientRect
+      );
+      const target = current.length ? current : elements;
+      if (!target.length) {
+        setRect(null);
+        return;
+      }
+      setRect(unionRect(target));
+    };
+
+    const timer = setTimeout(measure, 450);
     const lateTimer = setTimeout(measure, 1300);
     const lateTimer2 = setTimeout(measure, 2500);
+
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     return () => {
@@ -390,6 +471,8 @@ export const TourProvider = ({ children }) => {
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [section, next, prev, stop]);
+
+  const inAdmin = isAdminArea();
 
   const value = {
     enabled,
@@ -417,7 +500,7 @@ export const TourProvider = ({ children }) => {
         />
       )}
 
-      {enabled && !section && currentSection && (
+      {enabled && !section && currentSection && inAdmin && (
         <button
           type="button"
           onClick={() => start(currentSection.key)}

@@ -65,8 +65,9 @@ const ChatList = () => {
   };
 
   return (
-    <div className="chat-list">
+    <div className="chat-list" data-tour="chats-list">
       <div
+        data-tour="chats-actions"
         style={{
           display: 'flex',
           gap: 8,

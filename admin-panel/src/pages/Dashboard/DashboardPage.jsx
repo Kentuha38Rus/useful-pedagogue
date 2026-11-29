@@ -403,7 +403,10 @@ const DashboardPage = () => {
         <div style={{ color: '#888', fontSize: 14 }}>Данные на {formatDate(stats.today)}</div>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 20 }}>
+      <div
+        data-tour="dashboard-cards"
+        style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 20 }}
+      >
         {cards.map((card) => {
           const isOpen = expanded === card.key;
           const isTodayLessons = card.key === 'todayLessons';
@@ -457,6 +460,7 @@ const DashboardPage = () => {
           return (
             <div
               key={card.key}
+              data-tour={card.key === 'todayLessons' ? 'dashboard-today' : undefined}
               className="dash-card"
               role="button"
               tabIndex={0}

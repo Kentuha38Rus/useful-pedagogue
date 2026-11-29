@@ -11,6 +11,11 @@ const TITLES = {
   '/payments': 'Платежи',
   '/salary': 'Зарплата',
   '/chats': 'Чаты',
+  '/branches': 'Филиалы',
+  '/inventory': 'Имущество',
+  '/finance': 'Финансы',
+  '/settings': 'Настройки',
+  '/training': 'Обучение',
 };
 
 const getTitle = (pathname) => {
@@ -27,6 +32,18 @@ const AdminLayout = ({ children }) => {
   useEffect(() => {
     setMenuOpen(false);
   }, [location.pathname]);
+
+  // Обучение может попросить открыть или закрыть меню (например, на телефоне)
+  useEffect(() => {
+    const openMenu = () => setMenuOpen(true);
+    const closeMenu = () => setMenuOpen(false);
+    window.addEventListener('admin-tour:open-menu', openMenu);
+    window.addEventListener('admin-tour:close-menu', closeMenu);
+    return () => {
+      window.removeEventListener('admin-tour:open-menu', openMenu);
+      window.removeEventListener('admin-tour:close-menu', closeMenu);
+    };
+  }, []);
 
   // Закрытие меню клавишей Esc
   useEffect(() => {

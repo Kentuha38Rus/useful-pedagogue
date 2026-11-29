@@ -1065,6 +1065,7 @@ const InventoryPage = () => {
   return (
     <div>
       <div
+        data-tour="inventory-header"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -1100,6 +1101,7 @@ const InventoryPage = () => {
       </div>
 
       <div
+        data-tour="inventory-summary"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
@@ -1135,7 +1137,7 @@ const InventoryPage = () => {
         </Card>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+      <div data-tour="inventory-filters" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
         <select
           value={branchId}
           onChange={(e) => setBranchId(e.target.value)}
@@ -1170,7 +1172,7 @@ const InventoryPage = () => {
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+      <div data-tour="inventory-tabs" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
         {tabButton('units', 'Оборудование', data.units.length)}
         {tabButton('balances', 'Расходники', data.balances.length)}
         {tabButton('items', 'Номенклатура', data.items.length)}
