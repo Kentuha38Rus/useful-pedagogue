@@ -5,6 +5,7 @@ import AppRouter from './router';
 import { loadUser, forceInitialized } from './store/slices/authSlice';
 import { initSocket, fetchDialogs } from './store/slices/chatSlice';
 import { TourProvider } from './tour/TourProvider';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import {
   isTrainingDone,
   isTrainingMode,
@@ -69,9 +70,11 @@ function App() {
 
   return (
     <BrowserRouter>
-      <TourProvider>
-        <AppRouter />
-      </TourProvider>
+      <ErrorBoundary>
+        <TourProvider>
+          <AppRouter />
+        </TourProvider>
+      </ErrorBoundary>
     </BrowserRouter>
   );
 }

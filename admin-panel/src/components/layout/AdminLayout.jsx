@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
+import ErrorBoundary from '../common/ErrorBoundary';
 import {
   finishTrainingSession,
   isTrainingMode,
@@ -146,7 +147,7 @@ const AdminLayout = ({ children }) => {
           </div>
         )}
 
-        {children}
+        <ErrorBoundary>{children}</ErrorBoundary>
       </main>
     </div>
   );
