@@ -82,6 +82,19 @@ api.interceptors.response.use(
     if (status === 401 && original && !original._retriedAfterRefresh) {
       original._retriedAfterRefresh = true;
 
+      // В тестовом центре токен отдельный и не обновляется cookie реального пользователя
+      if (localStorage.getItem('adminTrainingMode') === '1') {
+        const realToken = localStorage.getItem('trainingRealToken');
+        if (realToken) localStorage.setItem('token', realToken);
+        localStorage.removeItem('adminTrainingMode');
+        localStorage.removeItem('trainingRealToken');
+        localStorage.removeItem('trainingRealUserId');
+        if (!window.location.pathname.includes('/login')) {
+          window.location.reload();
+        }
+        return Promise.reject(error);
+      }
+
       // Не рефрешим сам refresh-эндпоинт
       if (original.url?.includes('/auth/refresh')) {
         clearAuth();

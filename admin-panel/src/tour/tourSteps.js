@@ -58,8 +58,23 @@ export const TOUR_SECTIONS = [
         body:
           'У планового занятия есть кнопка «Уведомить всех». Она отправляет push родителям и преподавателю ' +
           'и создаёт сообщение в чате «Рассылки». Повторно нажать можно через минуту.',
-        tip: 'Родитель получит push и увидит в «Рассылки» кнопки «Приду / Не приду».',
-        target: byText('button', 'Уведомить'),
+        tip:
+          'Родитель получит push и увидит в «Рассылки» кнопки «Приду / Не приду». ' +
+          'Если занятий сегодня нет, карточка откроется пустой — кнопки появятся в день занятия.',
+        // Сами раскрываем карточку, чтобы подсветить кнопки внутри
+        prepare: () => {
+          const card = document.querySelector('[data-tour="dashboard-today"]');
+          if (card && card.getAttribute('aria-expanded') !== 'true') {
+            card.click();
+          }
+        },
+        target: () => {
+          const buttons = Array.from(document.querySelectorAll('button')).filter((button) =>
+            /уведомить/i.test(button.textContent || '')
+          );
+          if (buttons.length) return buttons;
+          return document.querySelector('[data-tour="dashboard-today"]');
+        },
       },
       {
         title: 'Финансы',
@@ -555,9 +570,11 @@ export const TOUR_SECTIONS = [
       {
         title: 'Обучение',
         body:
-          'В разделе «Обучение» собраны все экскурсии. Там же можно включить или выключить подсказки ' +
-          'и сбросить прогресс.',
-        tip: 'Переключатель «🎓 Обучение» есть и внизу левого меню.',
+          'В разделе «Обучение» собраны все экскурсии. Там же можно включить или выключить подсказки, ' +
+          'сбросить прогресс и завершить обучение в тестовом центре.',
+        tip:
+          'Это последний раздел обучения. Нажмите «Завершить обучение и перейти в реальный центр» ' +
+          'в оранжевой плашке сверху — тестовые данные удалятся.',
         target: nav('/training'),
       },
     ],
@@ -569,3 +586,18 @@ export const findSectionByPath = (path) =>
 
 export const findSectionByKey = (key) =>
   TOUR_SECTIONS.find((section) => section.key === key) || null;
+
+// Порядок обучения: сначала то, без чего нельзя создать остальное
+// (филиал → курс → преподаватель → группа), затем деньги, имущество и сервис.
+export const TOUR_ORDER = [
+  'dashboard',
+  'branches',
+  'courses',
+  'users',
+  'groups',
+  'finance',
+  'inventory',
+  'salary',
+  'chats',
+  'settings',
+];

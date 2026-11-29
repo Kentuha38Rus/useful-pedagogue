@@ -1,10 +1,15 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import AppRouter from './router';
 import { loadUser, forceInitialized } from './store/slices/authSlice';
 import { initSocket, fetchDialogs } from './store/slices/chatSlice';
 import { TourProvider } from './tour/TourProvider';
+import {
+  isTrainingDone,
+  isTrainingMode,
+  startTrainingSession,
+} from './utils/training';
 import './App.css';
 
 function App() {
@@ -12,6 +17,7 @@ function App() {
   const { user, loading, initialized, isAuthenticated } = useSelector(
     (state) => state.auth
   );
+  const autoTrainingRef = useRef(false);
 
   // Загрузка профиля
   useEffect(() => {
@@ -40,6 +46,26 @@ function App() {
     dispatch(initSocket());
     dispatch(fetchDialogs());
   }, [dispatch, isAuthenticated, user?.id]);
+
+  // Первый вход администратора: открываем тестовый центр для обучения
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id || user.role !== 'admin') return;
+    if (isTrainingMode()) return;
+    if (isTrainingDone(user.id)) return;
+    if (autoTrainingRef.current) return;
+
+    const triedKey = `trainingAutoTried:${user.id}`;
+    if (sessionStorage.getItem(triedKey)) return;
+
+    autoTrainingRef.current = true;
+    sessionStorage.setItem(triedKey, '1');
+
+    startTrainingSession()
+      .then(() => window.location.reload())
+      .catch(() => {
+        // Если не получилось — работаем в обычном режиме, без блокировки
+      });
+  }, [isAuthenticated, user?.id, user?.role]);
 
   return (
     <BrowserRouter>

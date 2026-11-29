@@ -6,16 +6,25 @@ import React, {
   useState,
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { findSectionByKey, findSectionByPath } from './tourSteps';
+import { findSectionByKey, findSectionByPath, TOUR_ORDER } from './tourSteps';
 
 const TourContext = createContext(null);
 
 const ENABLED_KEY = 'adminTourEnabled';
-const SEEN_KEY = 'adminTourSeen';
+
+const seenStorageKey = () => {
+  try {
+    return localStorage.getItem('adminTrainingMode') === '1'
+      ? 'adminTourSeenTraining'
+      : 'adminTourSeen';
+  } catch (_) {
+    return 'adminTourSeen';
+  }
+};
 
 const readSeen = () => {
   try {
-    return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {};
+    return JSON.parse(localStorage.getItem(seenStorageKey()) || '{}') || {};
   } catch (_) {
     return {};
   }
@@ -23,7 +32,7 @@ const readSeen = () => {
 
 const writeSeen = (map) => {
   try {
-    localStorage.setItem(SEEN_KEY, JSON.stringify(map));
+    localStorage.setItem(seenStorageKey(), JSON.stringify(map));
   } catch (_) {
     /* localStorage может быть недоступен */
   }
@@ -63,7 +72,18 @@ export const useTour = () =>
     resetProgress: () => {},
   };
 
-const TourOverlay = ({ section, step, stepIndex, rect, onNext, onPrev, onStop }) => {
+const TourOverlay = ({
+  section,
+  step,
+  stepIndex,
+  rect,
+  onNext,
+  onPrev,
+  onStop,
+  nextTitle,
+  chainIndex,
+  chainTotal,
+}) => {
   const width = 380;
   const total = section.steps.length;
   const isLast = stepIndex === total - 1;
@@ -130,7 +150,11 @@ const TourOverlay = ({ section, step, stepIndex, rect, onNext, onPrev, onStop })
           }}
         >
           <div style={{ fontSize: 11, opacity: 0.85 }}>
-            {section.icon} {section.title} · шаг {stepIndex + 1} из {total}
+            {section.icon} {section.title}
+            {chainPos >= 0 && chainTotal > 1
+              ? ` · раздел ${chainIndex + 1} из ${chainTotal}`
+              : ''}{' '}
+            · шаг {stepIndex + 1} из {total}
           </div>
           <div style={{ fontSize: 16, fontWeight: 700, marginTop: 3 }}>{step.title}</div>
         </div>
@@ -223,7 +247,11 @@ const TourOverlay = ({ section, step, stepIndex, rect, onNext, onPrev, onStop })
                   fontWeight: 700,
                 }}
               >
-                {isLast ? 'Готово' : 'Далее'}
+                {isLast
+                  ? nextTitle
+                    ? `Дальше: ${nextTitle}`
+                    : 'Готово'
+                  : 'Далее'}
               </button>
             </div>
           </div>
@@ -252,6 +280,10 @@ export const TourProvider = ({ children }) => {
   const section = activeKey ? findSectionByKey(activeKey) : null;
   const step = section ? section.steps[stepIndex] : null;
   const currentSection = findSectionByPath(location.pathname);
+
+  const chainPos = activeKey ? TOUR_ORDER.indexOf(activeKey) : -1;
+  const nextKey = chainPos >= 0 ? TOUR_ORDER[chainPos + 1] : null;
+  const nextSection = nextKey ? findSectionByKey(nextKey) : null;
 
   const markSeen = useCallback((key) => {
     if (!key) return;
@@ -282,9 +314,24 @@ export const TourProvider = ({ children }) => {
 
   const next = useCallback(() => {
     if (!section) return;
-    if (stepIndex >= section.steps.length - 1) stop(true);
-    else setStepIndex((value) => value + 1);
-  }, [section, stepIndex, stop]);
+    if (stepIndex < section.steps.length - 1) {
+      setStepIndex((value) => value + 1);
+      return;
+    }
+
+    markSeen(activeKey);
+
+    // После последнего шага переходим в следующий раздел обучения
+    if (nextSection) {
+      setPendingKey(nextSection.key);
+      setActiveKey(null);
+      setStepIndex(0);
+      setRect(null);
+      navigate(nextSection.path);
+    } else {
+      stop(true);
+    }
+  }, [section, stepIndex, activeKey, markSeen, nextSection, navigate, stop]);
 
   const prev = useCallback(() => {
     setStepIndex((value) => Math.max(0, value - 1));
@@ -386,6 +433,15 @@ export const TourProvider = ({ children }) => {
     if (!step) {
       setRect(null);
       return undefined;
+    }
+
+    // Подготовка шага: например, раскрыть карточку с занятиями
+    if (step.prepare) {
+      try {
+        step.prepare();
+      } catch (_) {
+        /* noop */
+      }
     }
 
     const resolveElements = () => {
@@ -497,6 +553,9 @@ export const TourProvider = ({ children }) => {
           onNext={next}
           onPrev={prev}
           onStop={stop}
+          nextTitle={nextSection ? nextSection.title : null}
+          chainIndex={chainPos}
+          chainTotal={TOUR_ORDER.length}
         />
       )}
 

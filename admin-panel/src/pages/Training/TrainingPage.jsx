@@ -1,11 +1,49 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTour } from '../../tour/TourProvider';
 import { TOUR_SECTIONS } from '../../tour/tourSteps';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
+import {
+  finishTrainingSession,
+  isTrainingMode,
+  startTrainingSession,
+} from '../../utils/training';
 
 const TrainingPage = () => {
   const { enabled, setEnabled, startForPath, resetProgress } = useTour();
+  const [trainingMode, setTrainingMode] = useState(isTrainingMode());
+  const [busy, setBusy] = useState(false);
+
+  const handleStartTraining = async () => {
+    setBusy(true);
+    try {
+      await startTrainingSession();
+      window.location.reload();
+    } catch (e) {
+      window.alert(
+        e.response?.data?.message || 'Не удалось открыть тестовый центр'
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleFinishTraining = async () => {
+    if (
+      !window.confirm(
+        'Завершить обучение? Тестовый центр и все тестовые данные будут удалены.'
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await finishTrainingSession();
+    } catch (e) {
+      window.alert('Не удалось завершить обучение');
+      setBusy(false);
+    }
+  };
 
   return (
     <div>
@@ -34,6 +72,33 @@ const TrainingPage = () => {
           </Button>
         </div>
       </div>
+
+      <Card
+        style={{
+          padding: 18,
+          marginBottom: 16,
+          background: 'linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%)',
+          border: '1px solid #c7d2fe',
+        }}
+      >
+        <div style={{ fontSize: 18, fontWeight: 700 }}>🧪 Тестовый центр</div>
+        <div style={{ fontSize: 13.5, color: '#334155', marginTop: 6, lineHeight: 1.55 }}>
+          {trainingMode
+            ? 'Вы находитесь в тестовом центре. Вводите любые тестовые данные — они не попадут в реальный центр и удалятся при завершении обучения.'
+            : 'Пройдите обучение в отдельном пустом центре: создайте филиал, курс, преподавателя, ребёнка, группу, имущество и операции. Реальные данные останутся нетронутыми, а тестовый центр удалится в конце.'}
+        </div>
+        <div style={{ marginTop: 12 }}>
+          {trainingMode ? (
+            <Button variant="danger" onClick={handleFinishTraining} disabled={busy}>
+              {busy ? 'Закрываем...' : 'Завершить обучение и перейти в реальный центр'}
+            </Button>
+          ) : (
+            <Button onClick={handleStartTraining} disabled={busy}>
+              {busy ? 'Открываем...' : 'Пройти обучение в тестовом центре'}
+            </Button>
+          )}
+        </div>
+      </Card>
 
       <Card style={{ padding: 16, marginBottom: 16, background: '#f8fafc' }}>
         <div style={{ fontSize: 14, lineHeight: 1.55, color: '#334155' }}>
