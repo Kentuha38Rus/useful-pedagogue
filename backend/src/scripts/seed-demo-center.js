@@ -1467,8 +1467,9 @@ async function seedDemoCenter() {
       is_read: item.isRead,
       is_system: false,
     });
+    const hour = String(9 + (message.id % 10)).padStart(2, '0');
     const date = new Date(
-      `${addDays(today, -item.daysAgo)}T${9 + (message.id % 10)}:15:00Z`
+      `${addDays(today, -item.daysAgo)}T${hour}:15:00Z`
     );
     await sequelize.query(
       'UPDATE messages SET created_at = :date, updated_at = :date WHERE id = :id',
