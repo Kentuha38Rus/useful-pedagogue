@@ -96,46 +96,6 @@ const AdminLayout = ({ children }) => {
         <div className="mobile-bar__title">{getTitle(location.pathname)}</div>
       </header>
 
-      {trainingMode && (
-        <div
-          style={{
-            position: 'sticky',
-            top: 0,
-            zIndex: 900,
-            background: 'linear-gradient(90deg, #f59e0b 0%, #ef4444 100%)',
-            color: '#fff',
-            padding: '10px 16px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 12,
-            flexWrap: 'wrap',
-            fontSize: 13,
-            fontWeight: 600,
-          }}
-        >
-          <span>
-            🧪 Тестовый центр — обучение. Данные не влияют на реальный центр.
-          </span>
-          <button
-            type="button"
-            onClick={handleFinishTraining}
-            style={{
-              border: 'none',
-              borderRadius: 8,
-              padding: '8px 14px',
-              background: '#fff',
-              color: '#b45309',
-              fontWeight: 700,
-              cursor: 'pointer',
-              fontSize: 13,
-            }}
-          >
-            Завершить обучение и перейти в реальный центр
-          </button>
-        </div>
-      )}
-
       <Sidebar isOpen={menuOpen} onNavigate={() => setMenuOpen(false)} />
 
       {menuOpen && (
@@ -146,7 +106,48 @@ const AdminLayout = ({ children }) => {
         />
       )}
 
-      <main className="admin-content">{children}</main>
+      <main className="admin-content">
+        {trainingMode && (
+          <div
+            style={{
+              marginBottom: 14,
+              borderRadius: 10,
+              background: 'linear-gradient(90deg, #f59e0b 0%, #ef4444 100%)',
+              color: '#fff',
+              padding: '10px 16px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 12,
+              flexWrap: 'wrap',
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            <span>
+              🧪 Тестовый центр — обучение. Данные не влияют на реальный центр.
+            </span>
+            <button
+              type="button"
+              onClick={handleFinishTraining}
+              style={{
+                border: 'none',
+                borderRadius: 8,
+                padding: '8px 14px',
+                background: '#fff',
+                color: '#b45309',
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontSize: 13,
+              }}
+            >
+              Завершить обучение и перейти в реальный центр
+            </button>
+          </div>
+        )}
+
+        {children}
+      </main>
     </div>
   );
 };
