@@ -11,20 +11,11 @@ import { findSectionByKey, findSectionByPath, TOUR_ORDER } from './tourSteps';
 const TourContext = createContext(null);
 
 const ENABLED_KEY = 'adminTourEnabled';
-
-const seenStorageKey = () => {
-  try {
-    return localStorage.getItem('adminTrainingMode') === '1'
-      ? 'adminTourSeenTraining'
-      : 'adminTourSeen';
-  } catch (_) {
-    return 'adminTourSeen';
-  }
-};
+const SEEN_KEY = 'adminTourSeen';
 
 const readSeen = () => {
   try {
-    return JSON.parse(localStorage.getItem(seenStorageKey()) || '{}') || {};
+    return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {};
   } catch (_) {
     return {};
   }
@@ -32,7 +23,7 @@ const readSeen = () => {
 
 const writeSeen = (map) => {
   try {
-    localStorage.setItem(seenStorageKey(), JSON.stringify(map));
+    localStorage.setItem(SEEN_KEY, JSON.stringify(map));
   } catch (_) {
     /* localStorage может быть недоступен */
   }

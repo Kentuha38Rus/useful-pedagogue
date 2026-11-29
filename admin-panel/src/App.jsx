@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import AppRouter from './router';
@@ -6,11 +6,6 @@ import { loadUser, forceInitialized } from './store/slices/authSlice';
 import { initSocket, fetchDialogs } from './store/slices/chatSlice';
 import { TourProvider } from './tour/TourProvider';
 import ErrorBoundary from './components/common/ErrorBoundary';
-import {
-  isTrainingDone,
-  isTrainingMode,
-  startTrainingSession,
-} from './utils/training';
 import './App.css';
 
 function App() {
@@ -18,7 +13,6 @@ function App() {
   const { user, loading, initialized, isAuthenticated } = useSelector(
     (state) => state.auth
   );
-  const autoTrainingRef = useRef(false);
 
   // Загрузка профиля
   useEffect(() => {
@@ -48,25 +42,34 @@ function App() {
     dispatch(fetchDialogs());
   }, [dispatch, isAuthenticated, user?.id]);
 
-  // Первый вход администратора: открываем тестовый центр для обучения
+  // Если браузер остался в тестовом центре — возвращаем реальную сессию
   useEffect(() => {
-    if (!isAuthenticated || !user?.id || user.role !== 'admin') return;
-    if (isTrainingMode()) return;
-    if (isTrainingDone(user.id)) return;
-    if (autoTrainingRef.current) return;
+    const realToken = localStorage.getItem('trainingRealToken');
+    if (!realToken) return;
 
-    const triedKey = `trainingAutoTried:${user.id}`;
-    if (sessionStorage.getItem(triedKey)) return;
+    const trainingToken = localStorage.getItem('token');
+    const apiBase = import.meta.env.VITE_API_URL || '/api';
 
-    autoTrainingRef.current = true;
-    sessionStorage.setItem(triedKey, '1');
+    const restore = async () => {
+      try {
+        if (trainingToken) {
+          await fetch(`${apiBase}/training/finish`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${trainingToken}` },
+          });
+        }
+      } catch (_) {
+        /* тестовый центр мог быть уже удалён */
+      }
+      localStorage.setItem('token', realToken);
+      localStorage.removeItem('adminTrainingMode');
+      localStorage.removeItem('trainingRealToken');
+      localStorage.removeItem('trainingRealUserId');
+      window.location.replace('/');
+    };
 
-    startTrainingSession()
-      .then(() => window.location.reload())
-      .catch(() => {
-        // Если не получилось — работаем в обычном режиме, без блокировки
-      });
-  }, [isAuthenticated, user?.id, user?.role]);
+    restore();
+  }, []);
 
   return (
     <BrowserRouter>

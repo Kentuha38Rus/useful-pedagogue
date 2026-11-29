@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { login } from '../../store/slices/authSlice';
-import { clearTrainingState } from '../../utils/training';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import Card from '../../components/common/Card';
@@ -18,15 +17,6 @@ const LoginPage = () => {
     e.preventDefault();
     try {
       await dispatch(login({ identifier, password })).unwrap();
-      // Новый вход — сбрасываем возможные следы тестового центра
-      clearTrainingState();
-      try {
-        Object.keys(sessionStorage)
-          .filter((key) => key.startsWith('trainingAutoTried:'))
-          .forEach((key) => sessionStorage.removeItem(key));
-      } catch (_) {
-        /* noop */
-      }
       // Редирект сразу после успешного входа
       navigate('/', { replace: true });
     } catch (err) {

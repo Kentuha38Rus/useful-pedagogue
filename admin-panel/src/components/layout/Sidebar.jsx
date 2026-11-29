@@ -5,34 +5,13 @@ import { logout } from '../../store/slices/authSlice';
 import Button from '../common/Button';
 import PushToggle from './PushToggle';
 import TourToggle from './TourToggle';
-import {
-  finishTrainingSession,
-  isTrainingMode,
-} from '../../utils/training';
 
 const Sidebar = ({ isOpen = false, onNavigate }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const unreadTotal = useSelector((state) => state.chat?.unreadTotal || 0);
 
-  const handleLogout = async () => {
-    // В тестовом центре «Выйти» означает «завершить обучение»
-    if (isTrainingMode()) {
-      if (
-        !window.confirm(
-          'Завершить обучение? Тестовый центр и тестовые данные будут удалены.'
-        )
-      ) {
-        return;
-      }
-      try {
-        await finishTrainingSession();
-      } catch (e) {
-        window.alert('Не удалось завершить обучение');
-      }
-      return;
-    }
-
+  const handleLogout = () => {
     dispatch(logout());
     navigate('/login');
   };
