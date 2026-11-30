@@ -628,9 +628,10 @@ exports.changeUnitStatus = async (req, res, next) => {
 
 // =================== Расходники (по количеству) ===================
 
-// Последняя цена прихода по каждой паре «позиция + филиал».
-// Цены хранятся в истории операций, поэтому не перезаписывают друг друга.
-async function getLastReceipts(tenantId, pairs) {
+// Последняя цена и фактически потраченная сумма по каждой паре
+// «позиция + филиал». Цены хранятся в истории операций и не перезаписывают
+// друг друга, поэтому сумма считается по каждому приходу отдельно.
+async function getReceiptStats(tenantId, pairs) {
   const map = new Map();
   const valid = (pairs || []).filter((pair) => pair && pair.itemId && pair.branchId);
   if (!valid.length) return map;
@@ -650,7 +651,13 @@ async function getLastReceipts(tenantId, pairs) {
 
   for (const movement of movements) {
     const key = `${movement.itemId}|${movement.toBranchId}`;
-    if (!map.has(key)) map.set(key, movement);
+    if (!map.has(key)) {
+      map.set(key, { last: movement, totalQuantity: 0, totalValue: 0 });
+    }
+    const entry = map.get(key);
+    entry.totalQuantity += toNumber(movement.quantity);
+    entry.totalValue +=
+      toNumber(movement.quantity) * toMoney(movement.price);
   }
 
   return map;
@@ -681,7 +688,7 @@ exports.getBalances = async (req, res, next) => {
       order: [['updatedAt', 'DESC']],
     });
 
-    const lastReceipts = await getLastReceipts(
+    const receiptStats = await getReceiptStats(
       tid,
       balances.map((balance) => ({
         itemId: balance.itemId,
@@ -694,17 +701,20 @@ exports.getBalances = async (req, res, next) => {
         const json = balance.toJSON();
         const quantity = toNumber(json.quantity);
         const minQuantity = toNumber(json.item?.minQuantity);
-        const lastReceipt = lastReceipts.get(`${json.itemId}|${json.branchId}`);
-        const lastPrice = lastReceipt
-          ? toMoney(lastReceipt.price)
+        const stats = receiptStats.get(`${json.itemId}|${json.branchId}`);
+        const lastPrice = stats?.last
+          ? toMoney(stats.last.price)
           : toMoney(json.item?.price);
+        const spent = stats
+          ? toMoney(stats.totalValue)
+          : toMoney(quantity * lastPrice);
 
         return {
           ...json,
           quantity,
           lastPrice,
-          lastReceiptAt: lastReceipt ? lastReceipt.occurredAt : null,
-          value: toMoney(quantity * lastPrice),
+          lastReceiptAt: stats?.last ? stats.last.occurredAt : null,
+          spent,
           isLowStock: minQuantity > 0 && quantity <= minQuantity,
         };
       })
@@ -902,20 +912,27 @@ exports.getSummary = async (req, res, next) => {
     });
 
     const unitsValue = units.reduce((sum, unit) => sum + toMoney(unit.price), 0);
-    const lastReceipts = await getLastReceipts(
-      tid,
-      balances.map((balance) => ({
-        itemId: balance.itemId,
-        branchId: balance.branchId,
-      }))
+    const bulkItems = await InventoryItem.findAll({
+      where: { tenantId: tid, kind: 'bulk' },
+      attributes: ['id'],
+    });
+    const bulkItemIds = bulkItems.map((item) => item.id);
+    const receiptWhere = {
+      tenantId: tid,
+      kind: 'receipt',
+      itemId: { [Op.in]: bulkItemIds },
+    };
+    if (branchId) receiptWhere.toBranchId = branchId;
+    const receiptRows = bulkItemIds.length
+      ? await InventoryMovement.findAll({
+          where: receiptWhere,
+          attributes: ['quantity', 'price'],
+        })
+      : [];
+    const balancesValue = receiptRows.reduce(
+      (sum, row) => sum + toNumber(row.quantity) * toMoney(row.price),
+      0
     );
-    const balancesValue = balances.reduce((sum, balance) => {
-      const lastReceipt = lastReceipts.get(`${balance.itemId}|${balance.branchId}`);
-      const price = lastReceipt
-        ? toMoney(lastReceipt.price)
-        : toMoney(balance.item?.price);
-      return sum + toNumber(balance.quantity) * price;
-    }, 0);
 
     const itemsCount = await InventoryItem.count({ where: { tenantId: tid } });
     const openIssues = await InventoryIssue.count({

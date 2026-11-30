@@ -174,6 +174,7 @@ const Settings = () => {
             disabled={busy || !supported || !checked}
           />
           <span className={styles.slider}></span>
+          {busy && <span className={styles.spinner} aria-hidden="true" />}
         </label>
       </div>
 

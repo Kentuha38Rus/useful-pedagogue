@@ -1,4 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip as RechartsTooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import api from '../../utils/api';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
@@ -649,6 +658,32 @@ const BalanceWriteOffModal = ({ balance, onClose, onSaved }) => {
   );
 };
 
+const PriceHistoryTooltip = ({ active, payload }) => {
+  if (!active || !payload || !payload.length) return null;
+  const point = payload[0].payload;
+
+  return (
+    <div
+      style={{
+        background: '#fff',
+        border: '1px solid #e2e8f0',
+        borderRadius: 8,
+        padding: '8px 10px',
+        fontSize: 12,
+        boxShadow: '0 6px 18px rgba(15, 23, 42, 0.14)',
+      }}
+    >
+      <div style={{ fontWeight: 700, marginBottom: 4 }}>{point.date}</div>
+      <div>
+        Цена: <strong>{money(point.price)} ₽</strong>
+      </div>
+      <div>Количество: {point.quantity}</div>
+      <div>Сумма: {money(point.sum)} ₽</div>
+      {point.document && <div>Документ: {point.document}</div>}
+    </div>
+  );
+};
+
 const BalanceHistoryModal = ({ balance, onClose }) => {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -679,6 +714,18 @@ const BalanceHistoryModal = ({ balance, onClose }) => {
     };
   }, [balance.itemId, balance.branchId]);
 
+  const chartData = useMemo(
+    () =>
+      [...rows].reverse().map((row) => ({
+        date: dateRu(row.occurredAt),
+        price: Number(row.price || 0),
+        quantity: `${row.quantity} ${balance.item?.unit || 'шт'}`,
+        sum: Number(row.quantity || 0) * Number(row.price || 0),
+        document: row.documentNumber || '',
+      })),
+    [rows, balance.item?.unit]
+  );
+
   return (
     <Modal
       title={`История цен: ${balance.item?.name || ''} · ${balance.branch?.name || ''}`}
@@ -699,32 +746,56 @@ const BalanceHistoryModal = ({ balance, onClose }) => {
       ) : rows.length === 0 ? (
         <div style={{ color: '#64748b' }}>Приходов пока нет</div>
       ) : (
-        <div style={{ overflowX: 'auto' }}>
-          <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr>
-                <th>Дата</th>
-                <th>Количество</th>
-                <th>Цена</th>
-                <th>Сумма</th>
-                <th>Документ</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td>{dateRu(row.occurredAt)}</td>
-                  <td>
-                    {row.quantity} {balance.item?.unit || 'шт'}
-                  </td>
-                  <td>{money(row.price)} ₽</td>
-                  <td>{money(Number(row.quantity) * Number(row.price || 0))} ₽</td>
-                  <td>{row.documentNumber || '—'}</td>
+        <>
+          <div style={{ height: 230, marginBottom: 12 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart
+                data={chartData}
+                margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} width={70} />
+                <RechartsTooltip content={<PriceHistoryTooltip />} />
+                <Line
+                  type="monotone"
+                  dataKey="price"
+                  stroke="#2563eb"
+                  strokeWidth={2}
+                  dot={{ r: 4 }}
+                  activeDot={{ r: 6 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div style={{ overflowX: 'auto' }}>
+            <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  <th>Дата</th>
+                  <th>Количество</th>
+                  <th>Цена</th>
+                  <th>Сумма</th>
+                  <th>Документ</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id}>
+                    <td>{dateRu(row.occurredAt)}</td>
+                    <td>
+                      {row.quantity} {balance.item?.unit || 'шт'}
+                    </td>
+                    <td>{money(row.price)} ₽</td>
+                    <td>{money(Number(row.quantity) * Number(row.price || 0))} ₽</td>
+                    <td>{row.documentNumber || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </Modal>
   );
@@ -1200,7 +1271,7 @@ const InventoryPage = () => {
           <div style={{ fontSize: 12, color: '#64748b' }}>{money(summary.unitsValue)} ₽</div>
         </Card>
         <Card style={{ padding: 12 }}>
-          <div style={{ fontSize: 12, color: '#64748b' }}>Расходники</div>
+          <div style={{ fontSize: 12, color: '#64748b' }}>Закуплено расходников</div>
           <div style={{ fontSize: 20, fontWeight: 700 }}>{money(summary.balancesValue)} ₽</div>
           <div style={{ fontSize: 12, color: '#b45309' }}>
             мало на складе: {summary.lowStockCount ?? 0}
@@ -1391,7 +1462,7 @@ const InventoryPage = () => {
                       <span style={{ color: '#64748b' }}> (от {dateRu(balance.lastReceiptAt)})</span>
                     )}
                     {' · '}
-                    стоимость: {money(balance.value)} ₽
+                    закуплено на: {money(balance.spent)} ₽
                   </div>
                 </div>
                 <Button
@@ -1422,7 +1493,9 @@ const InventoryPage = () => {
                       item.category?.name,
                       KIND_LABELS[item.kind] || item.kind,
                       item.unit,
-                      item.price ? `${money(item.price)} ₽` : null,
+                      item.price
+                        ? `цена по умолчанию: ${money(item.price)} ₽`
+                        : null,
                     ]
                       .filter(Boolean)
                       .join(' · ')}

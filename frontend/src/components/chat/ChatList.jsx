@@ -111,13 +111,32 @@ const ChatList = () => {
         const other = dialog.other_user || {};
         const last = dialog.last_message;
         const isActive = activeChatId === dialog.chat_id;
+        const isAutoChat = String(dialog.chat_id).startsWith('auto_');
+        const isBroadcastChat = String(dialog.chat_id).startsWith('broadcast_');
+        const accent = isBroadcastChat
+          ? {
+              background: isActive ? '#dcfce7' : '#f0fdf4',
+              boxShadow:
+                'inset 0 0 0 1px #86efac, 0 0 14px rgba(34, 197, 94, 0.45)',
+            }
+          : isAutoChat
+          ? {
+              background: isActive ? '#fef3c7' : '#fffbeb',
+              boxShadow:
+                'inset 0 0 0 1px #fdba74, 0 0 14px rgba(245, 158, 11, 0.45)',
+            }
+          : {};
 
         return (
           <Card
             key={dialog.chat_id}
             className={styles.dialogCard}
             onClick={() => openChat(dialog.chat_id)}
-            style={isActive ? { background: '#eff6ff' } : undefined}
+            style={{
+              ...(isActive ? { background: '#eff6ff' } : {}),
+              ...accent,
+              transition: 'background .15s, box-shadow .15s',
+            }}
           >
             <div className={styles.avatar}>
               {(other.name || '?')[0]?.toUpperCase()}

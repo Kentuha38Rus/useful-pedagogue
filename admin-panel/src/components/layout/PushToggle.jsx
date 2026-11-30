@@ -157,9 +157,11 @@ const PushToggle = () => {
                 backgroundColor: '#fff',
                 borderRadius: '50%',
                 transition: '0.3s',
+                opacity: busy ? 0.35 : 1,
               }}
             />
           </span>
+          {busy && <span className="push-toggle-spinner" aria-hidden="true" />}
         </label>
       </div>
 

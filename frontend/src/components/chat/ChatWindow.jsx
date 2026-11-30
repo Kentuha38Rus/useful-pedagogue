@@ -58,6 +58,13 @@ const ChatWindow = () => {
   const isReadOnlyChat =
     String(chatId || '').startsWith('broadcast_') ||
     String(chatId || '').startsWith('auto_');
+  const isAutoChat = String(chatId || '').startsWith('auto_');
+  const isBroadcastChat = String(chatId || '').startsWith('broadcast_');
+  const specialGlow = isBroadcastChat
+    ? 'inset 0 0 0 2px rgba(34, 197, 94, 0.55), 0 0 24px rgba(34, 197, 94, 0.28)'
+    : isAutoChat
+    ? 'inset 0 0 0 2px rgba(245, 158, 11, 0.55), 0 0 24px rgba(245, 158, 11, 0.28)'
+    : undefined;
 
   useEffect(() => {
     if (!chatId) return;
@@ -179,6 +186,7 @@ const ChatWindow = () => {
         flexDirection: 'column',
         background: '#f8fafc',
         minWidth: 0,
+        boxShadow: specialGlow,
       }}
     >
       <div

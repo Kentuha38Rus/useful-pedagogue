@@ -51,6 +51,13 @@ const ChatWindow = () => {
   const isReadOnlyChat =
     String(chatId || '').startsWith('auto_') ||
     String(chatId || '').startsWith('broadcast_');
+  const isAutoChat = String(chatId || '').startsWith('auto_');
+  const isBroadcastChat = String(chatId || '').startsWith('broadcast_');
+  const specialGlow = isBroadcastChat
+    ? 'inset 0 0 0 2px rgba(34, 197, 94, 0.55), 0 0 24px rgba(34, 197, 94, 0.28)'
+    : isAutoChat
+    ? 'inset 0 0 0 2px rgba(245, 158, 11, 0.55), 0 0 24px rgba(245, 158, 11, 0.28)'
+    : undefined;
   const specialTitle = String(chatId || '').startsWith('auto_')
     ? 'Автоуведомления'
     : String(chatId || '').startsWith('broadcast_')
@@ -118,7 +125,7 @@ const ChatWindow = () => {
   }
 
   return (
-    <div className="chat-window">
+    <div className="chat-window" style={specialGlow ? { boxShadow: specialGlow } : undefined}>
       <div className="chat-header">
         <button
           type="button"
@@ -128,7 +135,37 @@ const ChatWindow = () => {
         >
           ←
         </button>
-        <div className="chat-header__title">{dialogTitle}</div>
+        <div className="chat-header__title">
+          {isBroadcastChat && (
+            <span
+              style={{
+                display: 'inline-block',
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                background: '#22c55e',
+                boxShadow: '0 0 8px rgba(34, 197, 94, 0.9)',
+                marginRight: 8,
+                verticalAlign: 'middle',
+              }}
+            />
+          )}
+          {isAutoChat && (
+            <span
+              style={{
+                display: 'inline-block',
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                background: '#f59e0b',
+                boxShadow: '0 0 8px rgba(245, 158, 11, 0.9)',
+                marginRight: 8,
+                verticalAlign: 'middle',
+              }}
+            />
+          )}
+          {dialogTitle}
+        </div>
       </div>
 
       <div
