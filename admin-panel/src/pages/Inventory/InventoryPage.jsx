@@ -568,6 +568,9 @@ const BalanceReceiptModal = ({ items, branches, onClose, onSaved }) => {
             value={form.price}
             onChange={(e) => set('price', e.target.value)}
           />
+          <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>
+            Цена сохранится только для этого прихода — прошлые закупки не изменятся.
+          </div>
         </Field>
       </div>
       <Field label="Комментарий">
@@ -646,8 +649,88 @@ const BalanceWriteOffModal = ({ balance, onClose, onSaved }) => {
   );
 };
 
-// ---------- Позиция номенклатуры ----------
+const BalanceHistoryModal = ({ balance, onClose }) => {
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
 
+  useEffect(() => {
+    let alive = true;
+    api
+      .get('/admin/inventory/movements', {
+        params: {
+          itemId: balance.itemId,
+          branchId: balance.branchId,
+          kind: 'receipt',
+          limit: 200,
+        },
+      })
+      .then((res) => {
+        if (alive) setRows(res.data || []);
+      })
+      .catch(() => {
+        if (alive) setRows([]);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [balance.itemId, balance.branchId]);
+
+  return (
+    <Modal
+      title={`История цен: ${balance.item?.name || ''} · ${balance.branch?.name || ''}`}
+      onClose={onClose}
+      wide
+      footer={
+        <Button variant="secondary" onClick={onClose}>
+          Закрыть
+        </Button>
+      }
+    >
+      <div style={{ fontSize: 13, color: '#64748b', marginBottom: 10 }}>
+        Каждый приход хранит свою цену. Новый приход не меняет цены прошлых закупок.
+      </div>
+
+      {loading ? (
+        <div>Загрузка...</div>
+      ) : rows.length === 0 ? (
+        <div style={{ color: '#64748b' }}>Приходов пока нет</div>
+      ) : (
+        <div style={{ overflowX: 'auto' }}>
+          <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr>
+                <th>Дата</th>
+                <th>Количество</th>
+                <th>Цена</th>
+                <th>Сумма</th>
+                <th>Документ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <td>{dateRu(row.occurredAt)}</td>
+                  <td>
+                    {row.quantity} {balance.item?.unit || 'шт'}
+                  </td>
+                  <td>{money(row.price)} ₽</td>
+                  <td>{money(Number(row.quantity) * Number(row.price || 0))} ₽</td>
+                  <td>{row.documentNumber || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Modal>
+  );
+};
+
+// ---------- Позиция номенклатуры ----------
 const ItemFormModal = ({ item, categories, onClose, onSaved }) => {
   const [form, setForm] = useState({
     name: item?.name || '',
@@ -1303,9 +1386,20 @@ const InventoryPage = () => {
                       <span style={{ color: '#b45309' }}> · мало (мин. {balance.item?.minQuantity})</span>
                     )}
                     {' · '}
-                    {money(Number(balance.quantity) * Number(balance.item?.price || 0))} ₽
+                    последняя цена: {money(balance.lastPrice ?? balance.item?.price)} ₽
+                    {balance.lastReceiptAt && (
+                      <span style={{ color: '#64748b' }}> (от {dateRu(balance.lastReceiptAt)})</span>
+                    )}
+                    {' · '}
+                    стоимость: {money(balance.value)} ₽
                   </div>
                 </div>
+                <Button
+                  variant="secondary"
+                  onClick={() => setModal({ type: 'balance-history', balance })}
+                >
+                  История цен
+                </Button>
                 <Button variant="danger" onClick={() => setModal({ type: 'balance-writeoff', balance })}>
                   Списать
                 </Button>
@@ -1450,6 +1544,12 @@ const InventoryPage = () => {
           balance={modal.balance}
           onClose={() => setModal(null)}
           onSaved={reload}
+        />
+      )}
+      {modal?.type === 'balance-history' && (
+        <BalanceHistoryModal
+          balance={modal.balance}
+          onClose={() => setModal(null)}
         />
       )}
       {modal?.type === 'item' && (

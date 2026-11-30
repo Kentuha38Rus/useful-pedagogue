@@ -279,6 +279,11 @@ export const createCourse = createAsyncThunk('admin/createCourse', async (course
   return response.data;
 });
 
+export const updateCourse = createAsyncThunk('admin/updateCourse', async ({ id, ...courseData }) => {
+  const response = await api.patch(`/admin/courses/${id}`, courseData);
+  return response.data;
+});
+
 export const deleteCourse = createAsyncThunk('admin/deleteCourse', async (courseId) => {
   await api.delete(`/admin/courses/${courseId}`);
   return courseId;
@@ -502,6 +507,13 @@ const adminSlice = createSlice({
       })
       .addCase(createCourse.fulfilled, (state, action) => {
         state.courses.push(action.payload);
+      })
+      .addCase(updateCourse.fulfilled, (state, action) => {
+        state.courses = state.courses.map((course) =>
+          course.id === action.payload.id
+            ? { ...course, ...action.payload }
+            : course
+        );
       })
       .addCase(deleteCourse.fulfilled, (state, action) => {
         state.courses = state.courses.filter(c => c.id !== action.payload);

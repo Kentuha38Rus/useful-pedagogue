@@ -1486,6 +1486,10 @@ class AdminController {
           startTime: l.startTime,
           endTime: l.endTime,
           topic: l.topic || null,
+          priceSnapshot:
+            course.price === null || course.price === undefined
+              ? null
+              : Number(course.price),
         }));
         try {
           await Lesson.bulkCreate(lessonData, { ignoreDuplicates: true });
@@ -1674,6 +1678,10 @@ class AdminController {
       });
 
       if (Array.isArray(lessons) && lessons.length > 0) {
+        const lessonCourse = await Course.findOne({
+          where: { id: courseId || group.courseId, tenantId: tid },
+          attributes: ['id', 'price'],
+        });
         const lessonData = lessons.map((l) => ({
           tenantId: tid,
           groupId: group.id,
@@ -1681,6 +1689,12 @@ class AdminController {
           startTime: l.startTime,
           endTime: l.endTime,
           topic: l.topic || null,
+          priceSnapshot:
+            lessonCourse &&
+            lessonCourse.price !== null &&
+            lessonCourse.price !== undefined
+              ? Number(lessonCourse.price)
+              : null,
         }));
         try {
           await Lesson.bulkCreate(lessonData, { ignoreDuplicates: true });
@@ -1856,7 +1870,55 @@ class AdminController {
       const { id } = req.params;
       const course = await Course.findOne({ where: { id, tenantId: tid } });
       if (!course) return res.status(404).json({ message: 'Course not found' });
-      await course.update(req.body);
+
+      const body = req.body || {};
+      const hasPrice = Object.prototype.hasOwnProperty.call(body, 'price');
+      let nextPrice = course.price;
+
+      if (hasPrice) {
+        const parsed = Number(body.price);
+        if (!Number.isFinite(parsed) || parsed < 0) {
+          return res.status(400).json({ message: 'Цена должна быть неотрицательным числом' });
+        }
+        nextPrice = parsed;
+      }
+
+      if (body.name !== undefined && !String(body.name).trim()) {
+        return res.status(400).json({ message: 'Название курса не может быть пустым' });
+      }
+
+      const oldPrice = course.price;
+      const priceChanged = Number(oldPrice) !== Number(nextPrice);
+
+      if (priceChanged && hasPrice) {
+        const timezone = await getTenantTimezone(tid);
+        const todayStr = getZonedNow(timezone).date;
+
+        // Прошедшие занятия без зафиксированной цены остаются по старой цене
+        await Lesson.update(
+          { priceSnapshot: oldPrice },
+          {
+            where: {
+              tenantId: tid,
+              date: { [Op.lt]: todayStr },
+              priceSnapshot: null,
+            },
+          }
+        );
+
+        // Сегодняшние и будущие занятия получают новую цену
+        await Lesson.update(
+          { priceSnapshot: nextPrice },
+          { where: { tenantId: tid, date: { [Op.gte]: todayStr } } }
+        );
+      }
+
+      const updates = {};
+      if (body.name !== undefined) updates.name = String(body.name).trim();
+      if (body.description !== undefined) updates.description = body.description;
+      if (hasPrice) updates.price = nextPrice;
+
+      await course.update(updates);
       res.status(200).json(course);
     } catch (error) {
       next(error);

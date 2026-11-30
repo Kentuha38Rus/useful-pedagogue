@@ -1,19 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchCourses, createCourse, deleteCourse } from '../../store/slices/adminSlice';
+import {
+  fetchCourses,
+  createCourse,
+  updateCourse,
+  deleteCourse,
+} from '../../store/slices/adminSlice';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
+
+const EMPTY_FORM = { name: '', description: '', price: '' };
 
 const CoursesPage = () => {
   const dispatch = useDispatch();
   const { courses, loading } = useSelector((state) => state.admin);
   const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    price: '',    // ← пустая строка
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [editingCourse, setEditingCourse] = useState(null);
+  const [editForm, setEditForm] = useState(EMPTY_FORM);
 
   useEffect(() => {
     dispatch(fetchCourses());
@@ -28,7 +33,32 @@ const CoursesPage = () => {
     };
     await dispatch(createCourse(payload));
     setShowForm(false);
-    setFormData({ name: '', description: '', price: '' });
+    setFormData(EMPTY_FORM);
+  };
+
+  const startEdit = (course) => {
+    setShowForm(false);
+    setEditingCourse(course);
+    setEditForm({
+      name: course.name || '',
+      description: course.description || '',
+      price: course.price ?? '',
+    });
+  };
+
+  const handleUpdate = async (e) => {
+    e.preventDefault();
+    if (!editingCourse) return;
+    await dispatch(
+      updateCourse({
+        id: editingCourse.id,
+        name: editForm.name.trim(),
+        description: editForm.description.trim(),
+        price: editForm.price === '' ? 0 : parseFloat(editForm.price),
+      })
+    );
+    setEditingCourse(null);
+    setEditForm(EMPTY_FORM);
   };
 
   const handleDelete = (id) => {
@@ -39,7 +69,7 @@ const CoursesPage = () => {
     <div>
       <div className="page-head" data-tour="courses-header">
         <h1>Курсы</h1>
-        <Button onClick={() => setShowForm(!showForm)}>
+        <Button onClick={() => { setShowForm(!showForm); setEditingCourse(null); }}>
           {showForm ? 'Отмена' : '+ Создать курс'}
         </Button>
       </div>
@@ -69,6 +99,56 @@ const CoursesPage = () => {
         </Card>
       )}
 
+      {editingCourse && (
+        <Card style={{ marginBottom: '20px', padding: '20px' }}>
+          <h3 style={{ marginTop: 0 }}>Редактировать курс</h3>
+          <form onSubmit={handleUpdate}>
+            <Input
+              placeholder="Название курса"
+              value={editForm.name}
+              onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+              required
+            />
+            <Input
+              placeholder="Краткое описание"
+              value={editForm.description}
+              onChange={(e) =>
+                setEditForm({ ...editForm, description: e.target.value })
+              }
+            />
+            <Input
+              type="number"
+              placeholder="Цена в рублях"
+              value={editForm.price}
+              onChange={(e) =>
+                setEditForm({ ...editForm, price: e.target.value })
+              }
+            />
+            <div
+              style={{
+                fontSize: 13,
+                color: '#64748b',
+                margin: '8px 0 12px',
+                lineHeight: 1.5,
+              }}
+            >
+              Если изменить цену, прошедшие занятия останутся по старой цене,
+              а будущие будут считаться по новой. Уже выставленные начисления
+              не пересчитываются.
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <Button type="submit">Сохранить</Button>
+              <Button
+                variant="secondary"
+                onClick={() => setEditingCourse(null)}
+              >
+                Отмена
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
+
       {loading ? (
         <div>Загрузка...</div>
       ) : (
@@ -79,7 +159,12 @@ const CoursesPage = () => {
               <p>{course.description}</p>
               <p>Цена: {course.price} ₽</p>
               <p>Групп: {course.groups?.length || 0}</p>
-              <Button variant="danger" onClick={() => handleDelete(course.id)}>Удалить</Button>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <Button variant="secondary" onClick={() => startEdit(course)}>
+                  Редактировать
+                </Button>
+                <Button variant="danger" onClick={() => handleDelete(course.id)}>Удалить</Button>
+              </div>
             </Card>
           ))}
         </div>

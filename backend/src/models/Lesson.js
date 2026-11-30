@@ -33,6 +33,11 @@ module.exports = (sequelize) => {
       type: DataTypes.STRING,
       allowNull: true,
     },
+    // Цена занятия на момент создания: изменение цены курса не пересчитывает прошлое
+    priceSnapshot: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: true,
+    },
     // Кто фактически ведёт занятие, если основного преподавателя заменили
     substituteTeacherId: {
       type: DataTypes.UUID,

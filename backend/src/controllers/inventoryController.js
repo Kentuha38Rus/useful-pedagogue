@@ -628,6 +628,34 @@ exports.changeUnitStatus = async (req, res, next) => {
 
 // =================== Расходники (по количеству) ===================
 
+// Последняя цена прихода по каждой паре «позиция + филиал».
+// Цены хранятся в истории операций, поэтому не перезаписывают друг друга.
+async function getLastReceipts(tenantId, pairs) {
+  const map = new Map();
+  const valid = (pairs || []).filter((pair) => pair && pair.itemId && pair.branchId);
+  if (!valid.length) return map;
+
+  const movements = await InventoryMovement.findAll({
+    where: {
+      tenantId,
+      kind: 'receipt',
+      [Op.or]: valid.map((pair) => ({
+        itemId: pair.itemId,
+        toBranchId: pair.branchId,
+      })),
+    },
+    attributes: ['itemId', 'toBranchId', 'price', 'quantity', 'occurredAt', 'documentNumber'],
+    order: [['occurredAt', 'DESC']],
+  });
+
+  for (const movement of movements) {
+    const key = `${movement.itemId}|${movement.toBranchId}`;
+    if (!map.has(key)) map.set(key, movement);
+  }
+
+  return map;
+}
+
 exports.getBalances = async (req, res, next) => {
   try {
     const tid = requireTenant(req);
@@ -653,14 +681,30 @@ exports.getBalances = async (req, res, next) => {
       order: [['updatedAt', 'DESC']],
     });
 
+    const lastReceipts = await getLastReceipts(
+      tid,
+      balances.map((balance) => ({
+        itemId: balance.itemId,
+        branchId: balance.branchId,
+      }))
+    );
+
     res.json(
       balances.map((balance) => {
         const json = balance.toJSON();
         const quantity = toNumber(json.quantity);
         const minQuantity = toNumber(json.item?.minQuantity);
+        const lastReceipt = lastReceipts.get(`${json.itemId}|${json.branchId}`);
+        const lastPrice = lastReceipt
+          ? toMoney(lastReceipt.price)
+          : toMoney(json.item?.price);
+
         return {
           ...json,
           quantity,
+          lastPrice,
+          lastReceiptAt: lastReceipt ? lastReceipt.occurredAt : null,
+          value: toMoney(quantity * lastPrice),
           isLowStock: minQuantity > 0 && quantity <= minQuantity,
         };
       })
@@ -693,14 +737,17 @@ exports.receiptBalance = async (req, res, next) => {
     });
     await balance.update({ quantity: toNumber(balance.quantity) + amount });
 
-    if (price !== undefined && price !== null && price !== '') {
-      await item.update({ price: toMoney(price) });
-    }
-
     const unitPrice =
       price === undefined || price === null || price === ''
         ? toMoney(item.price)
         : toMoney(price);
+
+    // Цена прихода живёт в истории операций и не перезаписывает карточку
+    // номенклатуры: иначе следующий приход менял бы цену прошлых закупок.
+    // В карточке фиксируем только самую первую цену, если она ещё не задана.
+    if ((item.price === null || item.price === undefined) && unitPrice > 0) {
+      await item.update({ price: unitPrice });
+    }
 
     const movement = await InventoryMovement.create({
       tenantId: tid,
@@ -746,6 +793,22 @@ exports.writeOffBalance = async (req, res, next) => {
     });
     if (!balance) return res.status(404).json({ message: 'Остаток не найден' });
 
+    const lastReceipt = await InventoryMovement.findOne({
+      where: {
+        tenantId: tid,
+        kind: 'receipt',
+        itemId: balance.itemId,
+        toBranchId: balance.branchId,
+      },
+      attributes: ['id', 'price', 'occurredAt'],
+      order: [['occurredAt', 'DESC']],
+    });
+    const writeOffPrice = lastReceipt
+      ? toMoney(lastReceipt.price)
+      : balance.item
+        ? toMoney(balance.item.price)
+        : null;
+
     const current = toNumber(balance.quantity);
     if (amount > current) {
       return res.status(400).json({ message: `Нельзя списать больше, чем есть (${current})` });
@@ -759,7 +822,7 @@ exports.writeOffBalance = async (req, res, next) => {
       itemId: balance.itemId,
       quantity: amount,
       fromBranchId: balance.branchId,
-      price: balance.item ? balance.item.price : null,
+      price: writeOffPrice,
       documentNumber: documentNumber ? String(documentNumber).trim() : null,
       occurredAt: new Date(),
       comment: comment ? String(comment).trim() : null,
@@ -839,11 +902,20 @@ exports.getSummary = async (req, res, next) => {
     });
 
     const unitsValue = units.reduce((sum, unit) => sum + toMoney(unit.price), 0);
-    const balancesValue = balances.reduce(
-      (sum, balance) =>
-        sum + toNumber(balance.quantity) * toMoney(balance.item?.price),
-      0
+    const lastReceipts = await getLastReceipts(
+      tid,
+      balances.map((balance) => ({
+        itemId: balance.itemId,
+        branchId: balance.branchId,
+      }))
     );
+    const balancesValue = balances.reduce((sum, balance) => {
+      const lastReceipt = lastReceipts.get(`${balance.itemId}|${balance.branchId}`);
+      const price = lastReceipt
+        ? toMoney(lastReceipt.price)
+        : toMoney(balance.item?.price);
+      return sum + toNumber(balance.quantity) * price;
+    }, 0);
 
     const itemsCount = await InventoryItem.count({ where: { tenantId: tid } });
     const openIssues = await InventoryIssue.count({

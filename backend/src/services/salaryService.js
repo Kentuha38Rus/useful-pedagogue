@@ -59,7 +59,13 @@ async function computeSalaryReport(tenantId, from, to) {
 
     for (const lesson of lessons) {
       const course = lesson.group && lesson.group.course;
-      const price = course ? parseFloat(course.price) : 0;
+      // Цена фиксируется на занятии: изменение цены курса не пересчитывает прошлое
+      const price =
+        lesson.priceSnapshot !== null && lesson.priceSnapshot !== undefined
+          ? parseFloat(lesson.priceSnapshot)
+          : course
+            ? parseFloat(course.price)
+            : 0;
 
       const atts = lesson.attendances || [];
       const presentStudents = atts

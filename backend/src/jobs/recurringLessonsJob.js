@@ -1,6 +1,6 @@
 const cron = require('node-cron');
 const { Op } = require('sequelize');
-const { Group, Lesson } = require('../models');
+const { Group, Lesson, Course } = require('../models');
 const { withLock } = require('../utils/distributedLock');
 const { getTenantTimezone, getZonedNow } = require('../utils/timezone');
 
@@ -43,6 +43,17 @@ async function generateLessonsForGroup(group, weeksAhead = WEEKS_AHEAD) {
   const schedule = parseSchedule(group.schedule);
   if (!schedule) return { created: 0, skipped: 0 };
 
+  // Цена курса на момент создания занятия — чтобы прошлое не пересчитывалось
+  let priceSnapshot = null;
+  if (group.courseId) {
+    const course = await Course.findByPk(group.courseId, {
+      attributes: ['id', 'price'],
+    });
+    if (course && course.price !== null && course.price !== undefined) {
+      priceSnapshot = Number(course.price);
+    }
+  }
+
   // «Сегодня» и «уже началось» — по поясу центра, а не по часам сервера.
   const timezone = await getTenantTimezone(group.tenantId);
   const nowZoned = getZonedNow(timezone);
@@ -82,6 +93,7 @@ async function generateLessonsForGroup(group, weeksAhead = WEEKS_AHEAD) {
             tenantId: group.tenantId,
             endTime: slot.end,
             is_cancelled: false,
+            priceSnapshot,
           },
         });
         if (isCreated) created += 1;

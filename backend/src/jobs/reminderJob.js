@@ -336,10 +336,7 @@ module.exports = (io) => {
             }
 
             const content =
-              `🔔 Автоуведомление: родитель ${
-                r.parent?.name || ''
-              } не ответил на напоминание ` +
-              `в течение ${TIMEOUT_MINUTES} минут.\n` +
+              `Родитель ${r.parent?.name || 'родитель'} не ответил на уведомление.\n` +
               `${r.child?.name || 'Ребёнок'} — ${lessonTimeRange(r.lesson || {})}`;
 
             const autoChatId = `auto_${tid}`;
@@ -394,9 +391,9 @@ module.exports = (io) => {
           if (adminIds.length) {
             await notificationService.sendToUsers(adminIds, tid, {
               title: 'Нет ответа от родителя',
-              body: `${r.child?.name || 'Ребёнок'}: ${
-                r.parent?.name || 'родитель'
-              } не ответил(а) за ${TIMEOUT_MINUTES} минут`,
+              body:
+                `Родитель ${r.parent?.name || 'родитель'} не ответил на уведомление. ` +
+                `${r.child?.name || 'Ребёнок'} — ${lessonTimeRange(r.lesson || {})}`,
               tag: `lesson-timeout-${r.id}`,
               data: {
                 type: 'no_response',
