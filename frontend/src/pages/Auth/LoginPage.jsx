@@ -5,6 +5,7 @@ import { login, logout } from '../../store/slices/authSlice';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import Card from '../../components/common/Card';
+import EyeIcon from '../../components/common/EyeIcon';
 import styles from './Auth.module.scss';
 
 const LoginPage = () => {
@@ -83,9 +84,12 @@ const LoginPage = () => {
                 lineHeight: 1,
                 color: '#64748b',
                 padding: 4,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
             >
-              {showPassword ? '🙈' : '👁'}
+              {showPassword ? <EyeIcon off /> : <EyeIcon />}
             </button>
           </div>
           {error && <div className={styles.error}>{error}</div>}
