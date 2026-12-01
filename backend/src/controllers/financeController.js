@@ -6,8 +6,11 @@ const {
   FinancePayment,
   Branch,
   Child,
+  ChildGroup,
   Group,
   Course,
+  Lesson,
+  Attendance,
   User,
 } = require('../models');
 const { requireTenant } = require('../utils/helpers');
@@ -435,6 +438,25 @@ exports.getDebts = async (req, res, next) => {
       include: [{ model: Child, as: 'child', attributes: ['id', 'name', 'surname'] }],
     });
 
+    // Все дети центра — чтобы календарь можно было открыть даже без начислений
+    const allChildren = await Child.findAll({
+      where: { tenantId: tid },
+      attributes: ['id', 'name', 'surname'],
+      include: [
+        {
+          model: Group,
+          as: 'groups',
+          through: { attributes: [] },
+          attributes: ['id', 'name'],
+          required: false,
+        },
+      ],
+      order: [
+        ['surname', 'ASC'],
+        ['name', 'ASC'],
+      ],
+    });
+
     const map = new Map();
 
     const ensureRow = (childId, childName, branchName) => {
@@ -492,6 +514,14 @@ exports.getDebts = async (req, res, next) => {
         debt: toMoney(items.reduce((sum, row) => sum + row.debt, 0)),
       },
       items: items.sort((a, b) => b.debt - a.debt || a.childName.localeCompare(b.childName)),
+      children: allChildren.map((child) => ({
+        id: child.id,
+        name: [child.surname, child.name].filter(Boolean).join(' ') || child.name,
+        groups: (child.groups || []).map((group) => ({
+          id: group.id,
+          name: group.name,
+        })),
+      })),
     });
   } catch (error) {
     next(error);
@@ -507,6 +537,10 @@ exports.generateCharges = async (req, res, next) => {
     }
     const bounds = monthBounds(period);
     const { branchId } = req.body || {};
+    const timezone = await getTenantTimezone(tid);
+    const nowZoned = getZonedNow(timezone);
+    const todayStr = nowZoned.date;
+    const nowTime = String(nowZoned.time || '00:00').slice(0, 5);
 
     const groupWhere = { tenantId: tid };
     if (branchId) groupWhere.branchId = branchId;
@@ -515,39 +549,115 @@ exports.generateCharges = async (req, res, next) => {
       where: groupWhere,
       include: [
         { model: Course, as: 'course' },
-        { model: Child, as: 'children', through: { attributes: [] }, attributes: ['id'] },
+        {
+          model: Child,
+          as: 'children',
+          through: { attributes: [] },
+          attributes: ['id', 'name', 'surname'],
+        },
       ],
     });
 
     let created = 0;
-    let skipped = 0;
+    let updated = 0;
     let total = 0;
 
     for (const group of groups) {
       const price = group.course ? toMoney(group.course.price) : 0;
       if (price <= 0) continue;
 
-      for (const child of group.children || []) {
-        const [charge, isCreated] = await FinanceCharge.findOrCreate({
-          where: { childId: child.id, groupId: group.id, period },
-          defaults: {
+      const children = group.children || [];
+      if (!children.length) continue;
+
+      // Занятия месяца, которые уже прошли и не отменены
+      const lessons = await Lesson.findAll({
+        where: {
+          tenantId: tid,
+          groupId: group.id,
+          date: { [Op.gte]: bounds.from, [Op.lte]: todayStr },
+          is_cancelled: false,
+        },
+        attributes: ['id', 'date', 'endTime'],
+      });
+
+      // Считаем только уже закончившиеся занятия
+      const completedLessons = lessons.filter(
+        (lesson) =>
+          lesson.date < todayStr ||
+          (lesson.date === todayStr &&
+            String(lesson.endTime || '').slice(0, 5) <= nowTime)
+      );
+
+      const totalLessons = completedLessons.length;
+      const lessonIds = completedLessons.map((lesson) => lesson.id);
+      const childIds = children.map((child) => child.id);
+
+      const attendances = lessonIds.length
+        ? await Attendance.findAll({
+            where: {
+              tenantId: tid,
+              lessonId: { [Op.in]: lessonIds },
+              childId: { [Op.in]: childIds },
+            },
+            attributes: ['lessonId', 'childId', 'status'],
+          })
+        : [];
+
+      const attendedByChild = new Map();
+      for (const row of attendances) {
+        if (row.status !== 'present' && row.status !== 'late') continue;
+        attendedByChild.set(
+          row.childId,
+          (attendedByChild.get(row.childId) || 0) + 1
+        );
+      }
+
+      for (const child of children) {
+        const attended = attendedByChild.get(child.id) || 0;
+        const amount =
+          totalLessons > 0
+            ? toMoney((price * attended) / totalLessons)
+            : 0;
+        const comment =
+          totalLessons > 0
+            ? `Посещено ${attended} из ${totalLessons} занятий`
+            : 'Проведённых занятий за месяц нет';
+
+        // Ручные долги (source='manual') не трогаем
+        let charge = await FinanceCharge.findOne({
+          where: {
+            tenantId: tid,
+            childId: child.id,
+            groupId: group.id,
+            period,
+            [Op.or]: [{ source: 'auto' }, { source: null }],
+          },
+        });
+
+        if (charge) {
+          await charge.update({
+            amount,
+            comment,
+            branchId: group.branchId || null,
+            source: 'auto',
+          });
+          updated += 1;
+        } else if (amount > 0) {
+          await FinanceCharge.create({
             tenantId: tid,
             branchId: group.branchId || null,
             childId: child.id,
             groupId: group.id,
             period,
-            amount: price,
-            comment: null,
+            amount,
+            source: 'auto',
+            comment,
             createdBy: req.user.id,
-          },
-        });
-
-        if (isCreated) {
+          });
           created += 1;
-          total += price;
-        } else {
-          skipped += 1;
         }
+
+        total += amount;
       }
     }
 
@@ -557,10 +667,265 @@ exports.generateCharges = async (req, res, next) => {
       from: bounds.from,
       to: bounds.to,
       created,
-      skipped,
+      updated,
       total: toMoney(total),
-      message: `Начислено ${created} (пропущено ${skipped}), сумма ${toMoney(total)} ₽`,
+      message: `Пересчитано по посещаемости: обновлено ${updated}, создано ${created}, сумма ${toMoney(total)} ₽`,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Календарь посещаемости и оплат по одному ребёнку за месяц.
+ */
+exports.getChildCalendar = async (req, res, next) => {
+  try {
+    const tid = requireTenant(req);
+    const childId = req.params.childId;
+    const period = MONTH_RE.test(String(req.query.period || ''))
+      ? String(req.query.period)
+      : await currentMonth(tid);
+    const bounds = monthBounds(period);
+
+    const child = await Child.findOne({
+      where: { id: childId, tenantId: tid },
+      attributes: ['id', 'name', 'surname', 'birthDate'],
+    });
+    if (!child) return res.status(404).json({ message: 'Ребёнок не найден' });
+
+    const links = await ChildGroup.findAll({
+      where: { tenantId: tid, childId },
+      attributes: ['groupId'],
+    });
+    const groupIds = links.map((link) => link.groupId);
+
+    const groups = groupIds.length
+      ? await Group.findAll({
+          where: { tenantId: tid, id: { [Op.in]: groupIds } },
+          attributes: ['id', 'name', 'branchId'],
+          include: [
+            { model: Course, as: 'course', attributes: ['id', 'name', 'price'] },
+            { model: Branch, as: 'branch', attributes: ['id', 'name'] },
+          ],
+        })
+      : [];
+
+    const lessons = groupIds.length
+      ? await Lesson.findAll({
+          where: {
+            tenantId: tid,
+            groupId: { [Op.in]: groupIds },
+            date: { [Op.between]: [bounds.from, bounds.to] },
+          },
+          attributes: ['id', 'date', 'startTime', 'endTime', 'is_cancelled'],
+          include: [
+            {
+              model: Group,
+              as: 'group',
+              attributes: ['id', 'name'],
+              include: [
+                { model: Course, as: 'course', attributes: ['id', 'name'] },
+                { model: Branch, as: 'branch', attributes: ['id', 'name'] },
+              ],
+            },
+          ],
+          order: [
+            ['date', 'ASC'],
+            ['startTime', 'ASC'],
+          ],
+        })
+      : [];
+
+    const lessonIds = lessons.map((lesson) => lesson.id);
+    const attendance = lessonIds.length
+      ? await Attendance.findAll({
+          where: {
+            tenantId: tid,
+            childId,
+            lessonId: { [Op.in]: lessonIds },
+          },
+          attributes: ['lessonId', 'status'],
+        })
+      : [];
+    const statusByLesson = new Map(
+      attendance.map((row) => [String(row.lessonId), row.status])
+    );
+
+    const charges = await FinanceCharge.findAll({
+      where: { tenantId: tid, childId, period },
+      include: [
+        { model: Group, as: 'group', attributes: ['id', 'name'] },
+        {
+          model: Lesson,
+          as: 'lesson',
+          attributes: ['id', 'date', 'startTime', 'endTime'],
+        },
+      ],
+      order: [['createdAt', 'ASC']],
+    });
+
+    const payments = await FinancePayment.findAll({
+      where: {
+        tenantId: tid,
+        childId,
+        occurredAt: { [Op.between]: [bounds.from, bounds.to] },
+      },
+      order: [['occurredAt', 'ASC']],
+    });
+
+    const charged = toMoney(
+      charges.reduce((sum, charge) => sum + toMoney(charge.amount), 0)
+    );
+    const paid = toMoney(
+      payments.reduce((sum, payment) => sum + toMoney(payment.amount), 0)
+    );
+
+    res.json({
+      child,
+      period,
+      from: bounds.from,
+      to: bounds.to,
+      groups: groups.map((group) => ({
+        id: group.id,
+        name: group.name,
+        branchName: group.branch ? group.branch.name : null,
+        courseName: group.course ? group.course.name : null,
+      })),
+      lessons: lessons.map((lesson) => ({
+        id: lesson.id,
+        date: lesson.date,
+        startTime: lesson.startTime,
+        endTime: lesson.endTime,
+        isCancelled: Boolean(lesson.is_cancelled),
+        status: statusByLesson.get(String(lesson.id)) || null,
+        groupName: lesson.group ? lesson.group.name : null,
+        courseName:
+          lesson.group && lesson.group.course
+            ? lesson.group.course.name
+            : null,
+        branchName:
+          lesson.group && lesson.group.branch
+            ? lesson.group.branch.name
+            : null,
+      })),
+      charges: charges.map((charge) => ({
+        id: charge.id,
+        source: charge.source,
+        amount: toMoney(charge.amount),
+        comment: charge.comment,
+        groupId: charge.groupId,
+        groupName: charge.group ? charge.group.name : null,
+        lessonId: charge.lessonId,
+        lessonDate: charge.lesson ? charge.lesson.date : null,
+        lessonStartTime: charge.lesson ? charge.lesson.startTime : null,
+      })),
+      payments: payments.map((payment) => ({
+        id: payment.id,
+        occurredAt: payment.occurredAt,
+        amount: toMoney(payment.amount),
+        method: payment.method,
+        comment: payment.comment,
+      })),
+      totals: {
+        charged,
+        paid,
+        debt: toMoney(charged - paid),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Ручной долг по занятию (отсрочка, договорённость с родителем).
+ */
+exports.createManualDebt = async (req, res, next) => {
+  try {
+    const tid = requireTenant(req);
+    const { childId, lessonId, amount, comment } = req.body || {};
+
+    if (!childId || !lessonId) {
+      return res.status(400).json({ message: 'Выберите ребёнка и занятие' });
+    }
+    const debtAmount = toMoney(amount);
+    if (debtAmount <= 0) {
+      return res.status(400).json({ message: 'Сумма долга должна быть больше нуля' });
+    }
+
+    const child = await Child.findOne({ where: { id: childId, tenantId: tid } });
+    if (!child) return res.status(404).json({ message: 'Ребёнок не найден' });
+
+    const lesson = await Lesson.findOne({
+      where: { id: lessonId, tenantId: tid },
+      include: [{ model: Group, as: 'group', attributes: ['id', 'branchId'] }],
+    });
+    if (!lesson) return res.status(404).json({ message: 'Занятие не найдено' });
+
+    const link = await ChildGroup.findOne({
+      where: { tenantId: tid, childId, groupId: lesson.groupId },
+    });
+    if (!link) {
+      return res.status(400).json({ message: 'Ребёнок не записан в эту группу' });
+    }
+
+    const attendance = await Attendance.findOne({
+      where: { tenantId: tid, childId, lessonId },
+    });
+    if (!attendance || !['present', 'late'].includes(attendance.status)) {
+      return res.status(400).json({
+        message: 'Сначала преподаватель должен отметить посещение этого занятия',
+      });
+    }
+
+    const existing = await FinanceCharge.findOne({
+      where: { tenantId: tid, childId, lessonId, source: 'manual' },
+    });
+    if (existing) {
+      return res.status(409).json({
+        message: 'Долг по этому занятию уже назначен',
+      });
+    }
+
+    const charge = await FinanceCharge.create({
+      tenantId: tid,
+      branchId: lesson.group ? lesson.group.branchId : null,
+      childId,
+      groupId: lesson.groupId,
+      period: String(lesson.date).slice(0, 7),
+      amount: debtAmount,
+      source: 'manual',
+      lessonId,
+      comment: String(comment || '').trim() || 'Долг по договорённости',
+      createdBy: req.user.id,
+    });
+
+    res.status(201).json(charge);
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.deleteManualDebt = async (req, res, next) => {
+  try {
+    const tid = requireTenant(req);
+    const charge = await FinanceCharge.findOne({
+      where: { id: req.params.id, tenantId: tid, source: 'manual' },
+    });
+    if (!charge) return res.status(404).json({ message: 'Ручной долг не найден' });
+
+    const payments = await FinancePayment.count({
+      where: { tenantId: tid, chargeId: charge.id },
+    });
+    if (payments > 0) {
+      return res.status(409).json({
+        message: 'По этому долгу уже есть оплаты — удалить нельзя',
+      });
+    }
+
+    await charge.destroy();
+    res.json({ success: true });
   } catch (error) {
     next(error);
   }

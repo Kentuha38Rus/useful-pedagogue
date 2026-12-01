@@ -411,6 +411,494 @@ const CategoryModal = ({ category, onClose, onSaved }) => {
   );
 };
 
+// ---------- Календарь посещаемости ребёнка ----------
+
+const ATTENDANCE_LABELS = {
+  present: 'присутствовал',
+  late: 'опоздал',
+  absent: 'отсутствовал',
+};
+
+const formatDateRu = (value) => {
+  const s = String(value || '').slice(0, 10);
+  const [y, m, d] = s.split('-');
+  return d && m && y ? `${d}.${m}.${y}` : s;
+};
+
+const escapeHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+const lessonStatusStyle = (lesson) => {
+  if (lesson.isCancelled) {
+    return { background: '#f1f5f9', color: '#94a3b8', border: '1px dashed #cbd5e1' };
+  }
+  if (lesson.status === 'present') {
+    return { background: '#dcfce7', color: '#166534', border: '1px solid #86efac' };
+  }
+  if (lesson.status === 'late') {
+    return { background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d' };
+  }
+  if (lesson.status === 'absent') {
+    return { background: '#fee2e2', color: '#991b1b', border: '1px solid #fca5a5' };
+  }
+  return { background: '#f8fafc', color: '#64748b', border: '1px solid #e2e8f0' };
+};
+
+const ChildCalendarModal = ({ childId, childName, period, onClose, onSaved }) => {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [showManual, setShowManual] = useState(false);
+  const [manualForm, setManualForm] = useState({ lessonId: '', amount: '', comment: '' });
+  const [manualError, setManualError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const { data: payload } = await api.get(
+        `/admin/finance/children/${childId}/calendar`,
+        { params: { period } }
+      );
+      setData(payload);
+    } catch (e) {
+      setError(e.response?.data?.message || 'Не удалось загрузить календарь');
+    } finally {
+      setLoading(false);
+    }
+  }, [childId, period]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const eligibleLessons = useMemo(
+    () =>
+      (data?.lessons || []).filter(
+        (lesson) =>
+          !lesson.isCancelled &&
+          (lesson.status === 'present' || lesson.status === 'late')
+      ),
+    [data]
+  );
+
+  const manualByLesson = useMemo(() => {
+    const map = new Map();
+    (data?.charges || [])
+      .filter((charge) => charge.source === 'manual' && charge.lessonId)
+      .forEach((charge) => map.set(String(charge.lessonId), charge));
+    return map;
+  }, [data]);
+
+  const calendar = useMemo(() => {
+    if (!data) return { cells: [], lessonsByDate: new Map() };
+    const [year, month] = period.split('-').map(Number);
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const firstWeekday = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
+    const cells = [];
+    for (let i = 0; i < firstWeekday; i += 1) cells.push(null);
+    for (let day = 1; day <= daysInMonth; day += 1) cells.push(day);
+    while (cells.length % 7 !== 0) cells.push(null);
+
+    const lessonsByDate = new Map();
+    (data.lessons || []).forEach((lesson) => {
+      if (!lessonsByDate.has(lesson.date)) lessonsByDate.set(lesson.date, []);
+      lessonsByDate.get(lesson.date).push(lesson);
+    });
+
+    return { cells, lessonsByDate };
+  }, [data, period]);
+
+  const saveManualDebt = async () => {
+    setManualError('');
+    if (!manualForm.lessonId) {
+      setManualError('Выберите занятие');
+      return;
+    }
+    const amount = Number(manualForm.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setManualError('Укажите сумму больше нуля');
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.post('/admin/finance/debts/manual', {
+        childId,
+        lessonId: manualForm.lessonId,
+        amount,
+        comment: manualForm.comment,
+      });
+      setShowManual(false);
+      setManualForm({ lessonId: '', amount: '', comment: '' });
+      await load();
+      onSaved?.();
+    } catch (e) {
+      setManualError(e.response?.data?.message || 'Не удалось назначить долг');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const removeManualDebt = async (chargeId) => {
+    if (!window.confirm('Удалить ручной долг?')) return;
+    try {
+      await api.delete(`/admin/finance/debts/${chargeId}`);
+      await load();
+      onSaved?.();
+    } catch (e) {
+      window.alert(e.response?.data?.message || 'Не удалось удалить долг');
+    }
+  };
+
+  const printReport = () => {
+    if (!data) return;
+    const name = [data.child.surname, data.child.name].filter(Boolean).join(' ');
+    const lessonsRows = (data.lessons || [])
+      .map((lesson) => {
+        const status = lesson.isCancelled
+          ? 'отменено'
+          : ATTENDANCE_LABELS[lesson.status] || 'не отмечено';
+        return `<tr>
+          <td>${escapeHtml(formatDateRu(lesson.date))}</td>
+          <td>${escapeHtml(String(lesson.startTime || '').slice(0, 5))}–${escapeHtml(String(lesson.endTime || '').slice(0, 5))}</td>
+          <td>${escapeHtml(lesson.groupName || '')}</td>
+          <td class="status-${escapeHtml(lesson.status || 'none')}">${escapeHtml(status)}</td>
+        </tr>`;
+      })
+      .join('');
+
+    const chargesRows = (data.charges || [])
+      .map(
+        (charge) => `<tr>
+          <td>${charge.source === 'manual' ? 'Ручной долг' : 'По посещаемости'}</td>
+          <td>${escapeHtml(charge.groupName || '')}</td>
+          <td>${charge.lessonDate ? escapeHtml(formatDateRu(charge.lessonDate)) : '—'}</td>
+          <td>${escapeHtml(charge.comment || '')}</td>
+          <td class="right">${money(charge.amount)} ₽</td>
+        </tr>`
+      )
+      .join('');
+
+    const paymentsRows = (data.payments || [])
+      .map(
+        (payment) => `<tr>
+          <td>${escapeHtml(formatDateRu(payment.occurredAt))}</td>
+          <td>${escapeHtml(METHOD_LABELS[payment.method] || payment.method)}</td>
+          <td>${escapeHtml(payment.comment || '')}</td>
+          <td class="right">${money(payment.amount)} ₽</td>
+        </tr>`
+      )
+      .join('');
+
+    const html = `<!doctype html>
+<html lang="ru"><head><meta charset="utf-8" />
+<title>Посещаемость и оплата — ${escapeHtml(name)}</title>
+<style>
+  @page { size: A4; margin: 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; font-size: 12px; color: #0f172a; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .muted { color: #64748b; font-size: 11px; }
+  h2 { font-size: 14px; margin: 18px 0 6px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+  th, td { border: 1px solid #cbd5e1; padding: 5px 6px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; }
+  .right { text-align: right; }
+  .status-present { background: #dcfce7; }
+  .status-late { background: #fef3c7; }
+  .status-absent { background: #fee2e2; }
+  .status-none { color: #64748b; }
+  .totals { display: flex; gap: 20px; margin: 8px 0 0; font-size: 13px; }
+  .totals b { font-size: 15px; }
+  .signature { margin-top: 28px; display: flex; justify-content: space-between; }
+  .line { border-top: 1px solid #94a3b8; width: 220px; padding-top: 4px; color: #64748b; }
+</style></head><body>
+  <h1>Посещаемость и оплата</h1>
+  <div class="muted">${escapeHtml(name)} · ${escapeHtml(monthLabel(period))}</div>
+  <div class="muted">Сформировано: ${escapeHtml(formatDateRu(new Date().toISOString().slice(0, 10)))}</div>
+
+  <h2>Занятия</h2>
+  <table><thead><tr><th>Дата</th><th>Время</th><th>Группа</th><th>Посещение</th></tr></thead>
+  <tbody>${lessonsRows || '<tr><td colspan="4">Занятий нет</td></tr>'}</tbody></table>
+
+  <h2>Начисления</h2>
+  <table><thead><tr><th>Тип</th><th>Группа</th><th>Занятие</th><th>Комментарий</th><th class="right">Сумма</th></tr></thead>
+  <tbody>${chargesRows || '<tr><td colspan="5">Начислений нет</td></tr>'}</tbody></table>
+
+  <h2>Оплаты</h2>
+  <table><thead><tr><th>Дата</th><th>Способ</th><th>Комментарий</th><th class="right">Сумма</th></tr></thead>
+  <tbody>${paymentsRows || '<tr><td colspan="4">Оплат нет</td></tr>'}</tbody></table>
+
+  <div class="totals">
+    <div>Начислено: <b>${money(data.totals.charged)} ₽</b></div>
+    <div>Оплачено: <b>${money(data.totals.paid)} ₽</b></div>
+    <div>Долг: <b>${money(data.totals.debt)} ₽</b></div>
+  </div>
+
+  <div class="signature">
+    <div class="line">Администратор</div>
+    <div class="line">Родитель</div>
+  </div>
+</body></html>`;
+
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      window.alert('Разрешите всплывающие окна, чтобы открыть версию для печати.');
+      return;
+    }
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => printWindow.print(), 300);
+  };
+
+  const childTitle = data
+    ? [data.child.surname, data.child.name].filter(Boolean).join(' ')
+    : childName;
+
+  return (
+    <Modal
+      title={`Календарь: ${childTitle || ''} · ${monthLabel(period)}`}
+      onClose={onClose}
+      wide
+      footer={
+        <>
+          <Button variant="secondary" onClick={printReport} disabled={!data}>
+            Печать / PDF
+          </Button>
+          <Button variant="secondary" onClick={onClose}>
+            Закрыть
+          </Button>
+        </>
+      }
+    >
+      {error && <div style={{ color: '#b91c1c', marginBottom: 8 }}>{error}</div>}
+      {loading && !data ? (
+        <div>Загрузка...</div>
+      ) : data ? (
+        <>
+          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 12 }}>
+            <div style={{ fontSize: 13 }}>
+              Начислено: <b>{money(data.totals.charged)} ₽</b>
+            </div>
+            <div style={{ fontSize: 13 }}>
+              Оплачено: <b>{money(data.totals.paid)} ₽</b>
+            </div>
+            <div style={{ fontSize: 13, color: Number(data.totals.debt) > 0 ? '#b91c1c' : '#15803d' }}>
+              Долг: <b>{money(data.totals.debt)} ₽</b>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, marginBottom: 12 }}>
+            {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((day) => (
+              <div key={day} style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textAlign: 'center' }}>
+                {day}
+              </div>
+            ))}
+            {calendar.cells.map((day, index) => {
+              if (!day) return <div key={`empty-${index}`} style={{ minHeight: 78, background: '#f8fafc', borderRadius: 6 }} />;
+              const dateStr = `${period}-${pad2(day)}`;
+              const lessons = calendar.lessonsByDate.get(dateStr) || [];
+              return (
+                <div
+                  key={dateStr}
+                  style={{
+                    minHeight: 78,
+                    border: '1px solid #e2e8f0',
+                    borderRadius: 6,
+                    padding: 4,
+                    background: '#fff',
+                  }}
+                >
+                  <div style={{ fontSize: 11, color: '#64748b', marginBottom: 3 }}>{day}</div>
+                  {lessons.map((lesson) => {
+                    const style = lessonStatusStyle(lesson);
+                    const manual = manualByLesson.get(String(lesson.id));
+                    return (
+                      <div
+                        key={lesson.id}
+                        title={`${lesson.groupName || ''} · ${String(lesson.startTime || '').slice(0, 5)} · ${ATTENDANCE_LABELS[lesson.status] || 'не отмечено'}`}
+                        style={{
+                          ...style,
+                          fontSize: 10,
+                          lineHeight: 1.25,
+                          borderRadius: 4,
+                          padding: '2px 4px',
+                          marginBottom: 3,
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <div style={{ fontWeight: 700 }}>{String(lesson.startTime || '').slice(0, 5)}</div>
+                        <div>{lesson.groupName || ''}</div>
+                        {manual && (
+                          <div style={{ color: '#b91c1c', fontWeight: 700 }}>
+                            долг {money(manual.amount)} ₽
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+            <Button
+              onClick={() => {
+                setManualError('');
+                setShowManual((value) => !value);
+              }}
+              disabled={!eligibleLessons.length}
+            >
+              Долг вручную
+            </Button>
+            {!eligibleLessons.length && (
+              <span style={{ fontSize: 12, color: '#64748b' }}>
+                Нет отмеченных занятий — сначала преподаватель должен отметить посещение.
+              </span>
+            )}
+          </div>
+
+          {showManual && (
+            <Card style={{ padding: 12, marginBottom: 12, background: '#f8fafc' }}>
+              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>
+                Ручной долг по занятию
+              </div>
+              <div style={{ fontSize: 12, color: '#64748b', marginBottom: 8 }}>
+                Для отсрочки или договорённости с родителем. Автоматический пересчёт этот долг не изменит.
+              </div>
+              <select
+                value={manualForm.lessonId}
+                onChange={(e) => setManualForm((prev) => ({ ...prev, lessonId: e.target.value }))}
+                style={{ ...selectStyle, marginBottom: 8, width: '100%' }}
+              >
+                <option value="">Выберите занятие</option>
+                {eligibleLessons.map((lesson) => (
+                  <option key={lesson.id} value={lesson.id}>
+                    {formatDateRu(lesson.date)} {String(lesson.startTime || '').slice(0, 5)} — {lesson.groupName}
+                  </option>
+                ))}
+              </select>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <Input
+                  type="number"
+                  placeholder="Сумма, ₽"
+                  value={manualForm.amount}
+                  onChange={(e) => setManualForm((prev) => ({ ...prev, amount: e.target.value }))}
+                  style={{ width: 140 }}
+                />
+                <Input
+                  placeholder="Комментарий (например, отсрочка до 10.12)"
+                  value={manualForm.comment}
+                  onChange={(e) => setManualForm((prev) => ({ ...prev, comment: e.target.value }))}
+                  style={{ flex: 1, minWidth: 220 }}
+                />
+              </div>
+              {manualError && <div style={{ color: '#b91c1c', fontSize: 12, marginBottom: 8 }}>{manualError}</div>}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <Button onClick={saveManualDebt} disabled={saving}>
+                  {saving ? 'Сохраняем...' : 'Назначить долг'}
+                </Button>
+                <Button variant="secondary" onClick={() => setShowManual(false)} disabled={saving}>
+                  Отмена
+                </Button>
+              </div>
+            </Card>
+          )}
+
+          <h4 style={{ margin: '8px 0' }}>Начисления</h4>
+          <div className="table-scroll" style={{ marginBottom: 12 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr style={{ background: '#f1f5f9' }}>
+                  <th style={{ padding: 6, textAlign: 'left' }}>Тип</th>
+                  <th style={{ padding: 6, textAlign: 'left' }}>Группа</th>
+                  <th style={{ padding: 6, textAlign: 'left' }}>Занятие</th>
+                  <th style={{ padding: 6, textAlign: 'left' }}>Комментарий</th>
+                  <th style={{ padding: 6, textAlign: 'right' }}>Сумма</th>
+                  <th style={{ padding: 6 }} />
+                </tr>
+              </thead>
+              <tbody>
+                {(data.charges || []).map((charge) => (
+                  <tr key={charge.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                    <td style={{ padding: 6 }}>
+                      {charge.source === 'manual' ? 'Ручной долг' : 'По посещаемости'}
+                    </td>
+                    <td style={{ padding: 6 }}>{charge.groupName || '—'}</td>
+                    <td style={{ padding: 6 }}>
+                      {charge.lessonDate
+                        ? `${formatDateRu(charge.lessonDate)} ${String(charge.lessonStartTime || '').slice(0, 5)}`
+                        : '—'}
+                    </td>
+                    <td style={{ padding: 6 }}>{charge.comment || '—'}</td>
+                    <td style={{ padding: 6, textAlign: 'right' }}>{money(charge.amount)} ₽</td>
+                    <td style={{ padding: 6 }}>
+                      {charge.source === 'manual' && (
+                        <button
+                          type="button"
+                          onClick={() => removeManualDebt(charge.id)}
+                          style={{ border: 'none', background: 'transparent', color: '#b91c1c', cursor: 'pointer' }}
+                        >
+                          Удалить
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {(!data.charges || data.charges.length === 0) && (
+                  <tr>
+                    <td colSpan={6} style={{ padding: 8, color: '#64748b' }}>
+                      Начислений нет
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <h4 style={{ margin: '8px 0' }}>Оплаты</h4>
+          <div className="table-scroll">
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr style={{ background: '#f1f5f9' }}>
+                  <th style={{ padding: 6, textAlign: 'left' }}>Дата</th>
+                  <th style={{ padding: 6, textAlign: 'left' }}>Способ</th>
+                  <th style={{ padding: 6, textAlign: 'left' }}>Комментарий</th>
+                  <th style={{ padding: 6, textAlign: 'right' }}>Сумма</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(data.payments || []).map((payment) => (
+                  <tr key={payment.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                    <td style={{ padding: 6 }}>{formatDateRu(payment.occurredAt)}</td>
+                    <td style={{ padding: 6 }}>{METHOD_LABELS[payment.method] || payment.method}</td>
+                    <td style={{ padding: 6 }}>{payment.comment || '—'}</td>
+                    <td style={{ padding: 6, textAlign: 'right' }}>{money(payment.amount)} ₽</td>
+                  </tr>
+                ))}
+                {(!data.payments || data.payments.length === 0) && (
+                  <tr>
+                    <td colSpan={4} style={{ padding: 8, color: '#64748b' }}>
+                      Оплат нет
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : null}
+    </Modal>
+  );
+};
+
 // ---------- Страница ----------
 
 const FinancePage = () => {
@@ -430,6 +918,7 @@ const FinancePage = () => {
   const [debts, setDebts] = useState({ items: [], totals: {} });
   const [payments, setPayments] = useState([]);
   const [childrenList, setChildrenList] = useState([]);
+  const [calendarChildId, setCalendarChildId] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -520,7 +1009,13 @@ const FinancePage = () => {
   }, [tab, loadPayments]);
 
   const generateCharges = async () => {
-    if (!window.confirm(`Сформировать начисления за ${monthLabel(month)}?`)) return;
+    if (
+      !window.confirm(
+        `Пересчитать начисления за ${monthLabel(month)} по фактической посещаемости?`
+      )
+    ) {
+      return;
+    }
     try {
       const { data } = await api.post('/admin/finance/charges/generate', {
         period: month,
@@ -933,6 +1428,38 @@ const FinancePage = () => {
             </span>
           </div>
 
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12, alignItems: 'center' }}>
+            <span style={{ fontSize: 13, color: '#64748b' }}>Календарь ребёнка:</span>
+            <select
+              value={calendarChildId}
+              onChange={(e) => setCalendarChildId(e.target.value)}
+              style={{ ...selectStyle, width: 260 }}
+            >
+              <option value="">Выберите ребёнка</option>
+              {(debts.children || []).map((child) => (
+                <option key={child.id} value={child.id}>
+                  {child.name}
+                </option>
+              ))}
+            </select>
+            <Button
+              disabled={!calendarChildId}
+              onClick={() => {
+                const child = (debts.children || []).find(
+                  (item) => item.id === calendarChildId
+                );
+                if (!child) return;
+                setModal({
+                  type: 'child-calendar',
+                  childId: child.id,
+                  childName: child.name,
+                });
+              }}
+            >
+              Открыть календарь
+            </Button>
+          </div>
+
           <div className="table-scroll" style={{ marginBottom: 20 }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', background: '#fff' }}>
               <thead>
@@ -942,12 +1469,13 @@ const FinancePage = () => {
                   <th style={{ padding: 8, textAlign: 'right' }}>Начислено</th>
                   <th style={{ padding: 8, textAlign: 'right' }}>Оплачено</th>
                   <th style={{ padding: 8, textAlign: 'right' }}>Долг</th>
+                  <th style={{ padding: 8, textAlign: 'left' }}>Календарь</th>
                 </tr>
               </thead>
               <tbody>
                 {(debts.items || []).length === 0 && (
                   <tr>
-                    <td colSpan={5} style={{ padding: 12, color: '#64748b' }}>
+                    <td colSpan={6} style={{ padding: 12, color: '#64748b' }}>
                       Начислений за месяц нет. Нажмите «Начисления за месяц».
                     </td>
                   </tr>
@@ -967,6 +1495,27 @@ const FinancePage = () => {
                       }}
                     >
                       {money(row.debt)} ₽
+                    </td>
+                    <td style={{ padding: 8 }}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setModal({
+                            type: 'child-calendar',
+                            childId: row.childId,
+                            childName: row.childName,
+                          })
+                        }
+                        style={{
+                          border: 'none',
+                          background: 'transparent',
+                          color: '#2563eb',
+                          cursor: 'pointer',
+                          fontWeight: 600,
+                        }}
+                      >
+                        Календарь
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -1098,6 +1647,15 @@ const FinancePage = () => {
           category={modal.category}
           onClose={() => setModal(null)}
           onSaved={loadBase}
+        />
+      )}
+      {modal?.type === 'child-calendar' && (
+        <ChildCalendarModal
+          childId={modal.childId}
+          childName={modal.childName}
+          period={month}
+          onClose={() => setModal(null)}
+          onSaved={loadPayments}
         />
       )}
     </div>

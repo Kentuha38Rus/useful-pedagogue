@@ -13,6 +13,14 @@ module.exports = (sequelize) => {
     groupId: { type: DataTypes.UUID, allowNull: true },
     period: { type: DataTypes.STRING(7), allowNull: false },
     amount: { type: DataTypes.DECIMAL(12, 2), allowNull: false },
+    // auto — начисление по посещаемости, manual — долг по договорённости
+    source: {
+      type: DataTypes.STRING(20),
+      allowNull: false,
+      defaultValue: 'auto',
+    },
+    // Для ручного долга — конкретное занятие
+    lessonId: { type: DataTypes.UUID, allowNull: true },
     comment: { type: DataTypes.TEXT, allowNull: true },
     createdBy: { type: DataTypes.UUID, allowNull: true },
   }, {

@@ -175,6 +175,8 @@ FinanceCharge.belongsTo(Tenant, { foreignKey: 'tenantId', as: 'tenant' });
 FinanceCharge.belongsTo(Child, { foreignKey: 'childId', as: 'child' });
 FinanceCharge.belongsTo(Group, { foreignKey: 'groupId', as: 'group' });
 FinanceCharge.belongsTo(Branch, { foreignKey: 'branchId', as: 'branch' });
+FinanceCharge.belongsTo(Lesson, { foreignKey: 'lessonId', as: 'lesson' });
+Lesson.hasMany(FinanceCharge, { foreignKey: 'lessonId', as: 'financeCharges' });
 
 Tenant.hasMany(FinancePayment, { foreignKey: 'tenantId', as: 'financePayments' });
 FinancePayment.belongsTo(Tenant, { foreignKey: 'tenantId', as: 'tenant' });

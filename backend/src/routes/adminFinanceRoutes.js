@@ -24,6 +24,9 @@ router.get('/summary', financeController.getSummary);
 // Начисления и оплаты родителей
 router.get('/debts', financeController.getDebts);
 router.post('/charges/generate', financeController.generateCharges);
+router.get('/children/:childId/calendar', financeController.getChildCalendar);
+router.post('/debts/manual', financeController.createManualDebt);
+router.delete('/debts/:id', financeController.deleteManualDebt);
 router.get('/payments', financeController.getPayments);
 router.post('/payments', financeController.createPayment);
 router.delete('/payments/:id', financeController.deletePayment);
