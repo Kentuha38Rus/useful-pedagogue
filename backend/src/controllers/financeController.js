@@ -42,6 +42,97 @@ async function currentMonth(tenantId) {
   return getZonedNow(timezone).date.slice(0, 7);
 }
 
+/**
+ * Автоплатёж по посещаемости: посещённые занятия считаются оплаченными.
+ * Ручные оплаты (source='manual') имеют приоритет — тогда автоплатёж не создаём.
+ */
+async function removeAttendancePayment(tenantId, chargeId) {
+  const payment = await FinancePayment.findOne({
+    where: { tenantId, chargeId, source: 'attendance' },
+  });
+  if (!payment) return;
+
+  if (payment.transactionId) {
+    await FinanceTransaction.destroy({
+      where: { id: payment.transactionId, tenantId },
+    });
+  }
+  await payment.destroy();
+}
+
+async function syncAttendancePayment({
+  tenantId,
+  charge,
+  childName,
+  occurredAt,
+  adminId,
+}) {
+  const amount = toMoney(charge.amount);
+
+  if (amount <= 0) {
+    await removeAttendancePayment(tenantId, charge.id);
+    return null;
+  }
+
+  let payment = await FinancePayment.findOne({
+    where: { tenantId, chargeId: charge.id, source: 'attendance' },
+  });
+
+  if (payment) {
+    await payment.update({
+      amount,
+      occurredAt,
+      branchId: charge.branchId,
+      comment: 'Оплата по посещаемости',
+    });
+
+    if (payment.transactionId) {
+      await FinanceTransaction.update(
+        {
+          amount,
+          occurredAt,
+          branchId: charge.branchId,
+          comment: `Оплата по посещаемости: ${childName}`,
+        },
+        { where: { id: payment.transactionId, tenantId } }
+      );
+    }
+    return payment;
+  }
+
+  payment = await FinancePayment.create({
+    tenantId,
+    branchId: charge.branchId,
+    childId: charge.childId,
+    chargeId: charge.id,
+    amount,
+    occurredAt,
+    method: 'other',
+    source: 'attendance',
+    comment: 'Оплата по посещаемости',
+    createdBy: adminId,
+  });
+
+  const category = await getOrCreateCategory(tenantId, 'income', 'Оплата занятий');
+  const transaction = await FinanceTransaction.create({
+    tenantId,
+    branchId: charge.branchId,
+    type: 'income',
+    categoryId: category.id,
+    amount,
+    occurredAt,
+    method: 'other',
+    comment: `Оплата по посещаемости: ${childName}`,
+    source: 'payment',
+    sourceId: payment.id,
+    period: charge.period,
+    createdBy: adminId,
+  });
+
+  await payment.update({ transactionId: transaction.id });
+  return payment;
+}
+
 async function resolveRange(tenantId, query) {
   const from = query.from ? dateOnly(query.from) : null;
   const to = query.to ? dateOnly(query.to) : null;
@@ -561,6 +652,8 @@ exports.generateCharges = async (req, res, next) => {
     let created = 0;
     let updated = 0;
     let total = 0;
+    const manualPaymentsByChild = new Map();
+    const paymentDate = bounds.to <= todayStr ? bounds.to : todayStr;
 
     for (const group of groups) {
       const price = group.course ? toMoney(group.course.price) : 0;
@@ -643,7 +736,7 @@ exports.generateCharges = async (req, res, next) => {
           });
           updated += 1;
         } else if (amount > 0) {
-          await FinanceCharge.create({
+          charge = await FinanceCharge.create({
             tenantId: tid,
             branchId: group.branchId || null,
             childId: child.id,
@@ -655,6 +748,36 @@ exports.generateCharges = async (req, res, next) => {
             createdBy: req.user.id,
           });
           created += 1;
+        }
+
+        if (charge) {
+          if (!manualPaymentsByChild.has(child.id)) {
+            const manualCount = await FinancePayment.count({
+              where: {
+                tenantId: tid,
+                childId: child.id,
+                source: 'manual',
+                occurredAt: { [Op.between]: [bounds.from, bounds.to] },
+              },
+            });
+            manualPaymentsByChild.set(child.id, manualCount);
+          }
+
+          if (manualPaymentsByChild.get(child.id) > 0) {
+            // Ручная оплата уже внесена — автоплатёж не создаём
+            await removeAttendancePayment(tid, charge.id);
+          } else {
+            const childName =
+              [child.surname, child.name].filter(Boolean).join(' ') ||
+              child.name;
+            await syncAttendancePayment({
+              tenantId: tid,
+              charge,
+              childName,
+              occurredAt: paymentDate,
+              adminId: req.user.id,
+            });
+          }
         }
 
         total += amount;
@@ -997,6 +1120,7 @@ exports.createPayment = async (req, res, next) => {
       amount: paymentAmount,
       occurredAt: date,
       method: ['cash', 'card', 'transfer', 'other'].includes(method) ? method : 'other',
+      source: 'manual',
       comment: comment ? String(comment).trim() : null,
       createdBy: req.user.id,
     });

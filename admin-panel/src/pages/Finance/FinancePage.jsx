@@ -725,12 +725,13 @@ const ChildCalendarModal = ({ childId, childName, period, onClose, onSaved }) =>
                         title={`${lesson.groupName || ''} · ${String(lesson.startTime || '').slice(0, 5)} · ${ATTENDANCE_LABELS[lesson.status] || 'не отмечено'}`}
                         style={{
                           ...style,
-                          fontSize: 10,
-                          lineHeight: 1.25,
+                          fontSize: 9,
+                          lineHeight: 1.15,
                           borderRadius: 4,
                           padding: '2px 4px',
                           marginBottom: 3,
-                          overflow: 'hidden',
+                          whiteSpace: 'normal',
+                          wordBreak: 'break-word',
                         }}
                       >
                         <div style={{ fontWeight: 700 }}>{String(lesson.startTime || '').slice(0, 5)}</div>

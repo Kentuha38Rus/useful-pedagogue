@@ -13,6 +13,12 @@ module.exports = (sequelize) => {
     chargeId: { type: DataTypes.UUID, allowNull: true },
     transactionId: { type: DataTypes.UUID, allowNull: true },
     amount: { type: DataTypes.DECIMAL(12, 2), allowNull: false },
+    // manual — внёс администратор, attendance — автоплатёж по посещаемости
+    source: {
+      type: DataTypes.STRING(20),
+      allowNull: false,
+      defaultValue: 'manual',
+    },
     occurredAt: { type: DataTypes.DATEONLY, allowNull: false },
     method: {
       type: DataTypes.ENUM('cash', 'card', 'transfer', 'other'),
