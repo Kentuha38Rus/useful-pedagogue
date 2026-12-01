@@ -5,7 +5,7 @@ import ErrorBoundary from '../common/ErrorBoundary';
 
 // Заголовок в мобильной шапке — по адресу страницы
 const TITLES = {
-  '/': 'Дашборд',
+  '/': 'Информационная панель',
   '/users': 'Пользователи',
   '/groups': 'Группы',
   '/courses': 'Курсы',

@@ -399,7 +399,7 @@ const DashboardPage = () => {
       `}</style>
 
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-        <h1 style={{ margin: 0 }}>Дашборд</h1>
+        <h1 style={{ margin: 0 }}>Информационная панель</h1>
         <div style={{ color: '#888', fontSize: 14 }}>Данные на {formatDate(stats.today)}</div>
       </div>
 

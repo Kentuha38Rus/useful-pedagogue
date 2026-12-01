@@ -1,13 +1,25 @@
 const cron = require('node-cron');
 const { Op } = require('sequelize');
 const {
-  Lesson, Group, Child, User, PushSubscription, LessonResponse, Message, Tenant,
+  Lesson,
+  Group,
+  Child,
+  User,
+  PushSubscription,
+  LessonResponse,
+  Message,
+  Tenant,
+  Attendance,
+  ChildGroup,
 } = require('../models');
 const notificationService = require('../services/notificationService');
+const redis = require('../config/redis');
 const { withLock, acquireLock } = require('../utils/distributedLock');
 const {
   normalizeTimeZone,
   getZonedWindow,
+  getTenantTimezone,
+  getZonedNow,
 } = require('../utils/timezone');
 
 const TIMEOUT_MINUTES = 10;
@@ -32,6 +44,11 @@ function childFullName(child) {
 
 function lessonTimeRange(lesson) {
   return `${formatTime(lesson.startTime)}–${formatTime(lesson.endTime)}`;
+}
+
+function timeToMinutes(value) {
+  const [hours, minutes] = String(value || '00:00').split(':').map(Number);
+  return (Number(hours) || 0) * 60 + (Number(minutes) || 0);
 }
 
 /**
@@ -413,5 +430,138 @@ module.exports = (io) => {
     }
   }));
 
-  console.log('[cron] Reminder jobs registered (every 5 min + timeout check).');
+  // ---------- 3. Посещаемость не отмечена через час после занятия ----------
+  cron.schedule('*/10 * * * *', withLock('cron:attendance-reminder', 600, async () => {
+    try {
+      const tenants = await Tenant.findAll({
+        where: { status: { [Op.in]: ['active', 'trial'] } },
+        attributes: ['id', 'name', 'settings'],
+      });
+
+      let sent = 0;
+
+      for (const tenant of tenants) {
+        const timezone = normalizeTimeZone(
+          tenant.settings?.timezone || 'Asia/Irkutsk'
+        );
+        const nowZoned = getZonedNow(timezone);
+        const todayStr = nowZoned.date;
+        const nowMinutes = timeToMinutes(nowZoned.time);
+
+        const lessons = await Lesson.findAll({
+          where: {
+            tenantId: tenant.id,
+            date: todayStr,
+            is_cancelled: false,
+          },
+          include: [
+            {
+              model: Group,
+              as: 'group',
+              attributes: ['id', 'name', 'teacherId'],
+              include: [
+                { model: User, as: 'teacher', attributes: ['id', 'name'] },
+              ],
+            },
+            {
+              model: User,
+              as: 'substituteTeacher',
+              attributes: ['id', 'name'],
+            },
+            {
+              model: Attendance,
+              as: 'attendances',
+              attributes: ['childId'],
+            },
+          ],
+        });
+
+        if (!lessons.length) continue;
+
+        const admins = await User.findAll({
+          where: { role: 'admin', tenantId: tenant.id },
+          attributes: ['id'],
+        });
+        const adminId = admins[0]?.id;
+        if (!adminId) continue;
+
+        const childCountCache = new Map();
+
+        for (const lesson of lessons) {
+          if (!lesson.group) continue;
+
+          // Напоминаем только если после окончания занятия прошёл час
+          const endMinutes = timeToMinutes(lesson.endTime);
+          if (endMinutes + 60 > nowMinutes) continue;
+
+          let childCount = childCountCache.get(lesson.groupId);
+          if (childCount === undefined) {
+            childCount = await ChildGroup.count({
+              where: { tenantId: tenant.id, groupId: lesson.groupId },
+            });
+            childCountCache.set(lesson.groupId, childCount);
+          }
+          if (!childCount) continue;
+
+          const marked = new Set(
+            (lesson.attendances || []).map((a) => String(a.childId))
+          ).size;
+          if (marked >= childCount) continue;
+
+          // Одно занятие — одно напоминание, повторно не шлём
+          const lockKey = `attendance-reminder:${tenant.id}:${lesson.id}`;
+          const acquired = await redis.set(lockKey, '1', {
+            NX: true,
+            EX: 14 * 24 * 60 * 60,
+          });
+          if (!acquired) continue;
+
+          const teacher =
+            lesson.substituteTeacher || lesson.group.teacher;
+          const content =
+            `Не отмечена посещаемость занятия.\n` +
+            `${lesson.group.name} — ${formatDate(lesson.date)}, ` +
+            `${lessonTimeRange(lesson)}` +
+            `${teacher?.name ? ` (${teacher.name})` : ''}.\n` +
+            `Пожалуйста, отметьте посещаемость в разделе «Группы».`;
+
+          const message = await Message.create({
+            tenant_id: tenant.id,
+            chat_id: `auto_${tenant.id}`,
+            sender_id: adminId,
+            content,
+            is_system: true,
+          });
+
+          const messageWithSender = await Message.findOne({
+            where: { id: message.id, tenant_id: tenant.id },
+            include: [
+              { model: User, as: 'sender', attributes: ['id', 'name', 'role'] },
+            ],
+          });
+
+          if (io) {
+            io.to(`tenant:${tenant.id}:role:admin`).emit(
+              'new_message',
+              messageWithSender
+            );
+            io.to(`chat_auto_${tenant.id}`).emit(
+              'new_message',
+              messageWithSender
+            );
+          }
+
+          sent += 1;
+        }
+      }
+
+      console.log(`[cron] Attendance reminders sent: ${sent}`);
+    } catch (error) {
+      console.error('[cron] Attendance reminder job failed:', error);
+    }
+  }));
+
+  console.log(
+    '[cron] Reminder jobs registered (every 5 min + timeout + attendance check).'
+  );
 };

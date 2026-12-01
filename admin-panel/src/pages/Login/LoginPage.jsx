@@ -9,6 +9,7 @@ import Card from '../../components/common/Card';
 const LoginPage = () => {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { loginLoading, error } = useSelector((state) => state.auth);
@@ -57,13 +58,37 @@ const LoginPage = () => {
             onChange={(e) => setIdentifier(e.target.value)}
             required
           />
-          <Input
-            label="Пароль"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+          <div style={{ position: 'relative' }}>
+            <Input
+              label="Пароль"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              style={{ paddingRight: 44 }}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((value) => !value)}
+              aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+              title={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+              style={{
+                position: 'absolute',
+                right: 10,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                border: 'none',
+                background: 'transparent',
+                cursor: 'pointer',
+                fontSize: 18,
+                lineHeight: 1,
+                color: '#64748b',
+                padding: 4,
+              }}
+            >
+              {showPassword ? '🙈' : '👁'}
+            </button>
+          </div>
           {error && <div style={errorStyle}>{error}</div>}
           <Button type="submit" variant="primary" disabled={loginLoading}>
             {loginLoading ? 'Загрузка...' : 'Войти'}

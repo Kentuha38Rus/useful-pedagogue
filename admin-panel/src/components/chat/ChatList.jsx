@@ -151,8 +151,10 @@ const ChatList = () => {
                 gap: 12,
                 padding: '12px 16px',
                 cursor: 'pointer',
-                borderBottom: '1px solid #f1f5f9',
-                background: isActive ? '#eff6ff' : 'transparent',
+                marginBottom: 8,
+                borderRadius: 10,
+                border: '1px solid #e2e8f0',
+                background: isActive ? '#eff6ff' : '#fff',
                 ...accent,
                 transition: 'background .15s, box-shadow .15s',
               }}

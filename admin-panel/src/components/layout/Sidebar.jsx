@@ -17,7 +17,7 @@ const Sidebar = ({ isOpen = false, onNavigate }) => {
   };
 
   const navItems = [
-    { to: '/', label: 'Дашборд' },
+    { to: '/', label: 'Информационная панель' },
     { to: '/users', label: 'Пользователи' },
     { to: '/groups', label: 'Группы' },
     { to: '/courses', label: 'Курсы' },
