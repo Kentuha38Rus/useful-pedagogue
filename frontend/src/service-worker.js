@@ -11,7 +11,7 @@ cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST || []);
 
 const SW_SCOPE = self.registration.scope;
-const DEFAULT_ICON = new URL('icons/turtle-192.png', SW_SCOPE).href;
+const DEFAULT_ICON = new URL('brand/brand-icon-192.png', SW_SCOPE).href;
 
 self.addEventListener('push', (event) => {
   let data = {};

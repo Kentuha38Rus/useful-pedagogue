@@ -17,21 +17,22 @@ export default defineConfig(({ mode }) => {
         injectRegister: 'auto',
 
         manifest: {
-          name: 'Полезный педагог',
-          short_name: 'Педагог',
+          name: 'Juurnal — личный кабинет',
+          short_name: 'Juurnal',
           description: 'Экосистема для детского центра',
           start_url: './',
           scope: './',
           display: 'standalone',
-          background_color: '#F5F0E1',
-          theme_color: '#6B6B3D',
+          background_color: '#FFFFFF',
+          theme_color: '#2c3e50',
           icons: [
-            { src: 'icons/turtle-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-            { src: 'icons/turtle-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+            { src: 'brand/brand-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: 'brand/brand-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: 'brand/brand-icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
 
-        includeAssets: ['favicon.ico', 'robots.txt', 'icons/*.png'],
+        includeAssets: ['favicon.ico', 'robots.txt', 'brand/*.png'],
 
         injectManifest: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],

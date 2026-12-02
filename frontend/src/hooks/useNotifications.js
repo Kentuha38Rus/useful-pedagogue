@@ -136,7 +136,7 @@ const showBrowserNotification = (payload) => {
   try {
     new Notification(payload.title || 'Уведомление', {
       body: payload.body || '',
-      icon: '/icons/turtle-192.png',
+      icon: '/brand/brand-icon-192.png',
     });
   } catch (e) {
     console.warn('Browser notification error:', e);

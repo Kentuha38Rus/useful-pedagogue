@@ -38,8 +38,8 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'Админ-панель';
   const options = {
     body: data.body || '',
-    icon: data.icon || '/turtle-192.png',
-    badge: data.badge || '/turtle-192.png',
+    icon: data.icon || '/brand/brand-icon-192.png',
+    badge: data.badge || '/brand/brand-icon-192.png',
     tag: data.tag,
     renotify: !!data.tag,
     data: data.data || {},

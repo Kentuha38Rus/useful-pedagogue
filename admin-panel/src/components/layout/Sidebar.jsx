@@ -5,6 +5,7 @@ import { logout } from '../../store/slices/authSlice';
 import Button from '../common/Button';
 import PushToggle from './PushToggle';
 import TourToggle from './TourToggle';
+import brandLogo from '../../assets/images/brand-logo.png';
 
 const Sidebar = ({ isOpen = false, onNavigate }) => {
   const dispatch = useDispatch();
@@ -40,7 +41,20 @@ const Sidebar = ({ isOpen = false, onNavigate }) => {
         flexDirection: 'column',
       }}
     >
-      <h2 style={{ textAlign: 'center', marginBottom: '30px' }}>Admin</h2>
+      <div
+        style={{
+          background: '#fff',
+          borderRadius: 12,
+          padding: '10px 12px',
+          margin: '0 16px 20px',
+        }}
+      >
+        <img
+          src={brandLogo}
+          alt="Juurnal"
+          style={{ width: '100%', display: 'block' }}
+        />
+      </div>
       <nav style={{ flex: 1 }}>
         {navItems.map((item) => (
           <NavLink

@@ -157,7 +157,7 @@ module.exports = (io) => {
                 await notificationService.sendPushNotifications(teacherSubs, {
                   title: 'Скоро занятие',
                   body: `${formatDate(lesson.date)}, ${lessonTimeRange(lesson)}${groupName}`,
-                  icon: '/icons/turtle-192.png',
+                  icon: '/brand/brand-icon-192.png',
                   tag: `lesson-teacher-soon-${lesson.id}`,
                   requireInteraction: false,
                   data: {

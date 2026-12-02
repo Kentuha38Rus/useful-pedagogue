@@ -25,3 +25,18 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </Provider>
   </React.StrictMode>
 );
+
+const removeBrandSplash = () => {
+  const splash = document.getElementById('brand-splash');
+  if (!splash) return;
+  splash.classList.add('brand-splash--hide');
+  setTimeout(() => splash.remove(), 400);
+};
+
+if (document.readyState === 'complete') {
+  setTimeout(removeBrandSplash, 250);
+} else {
+  window.addEventListener('load', () => setTimeout(removeBrandSplash, 250), {
+    once: true,
+  });
+}

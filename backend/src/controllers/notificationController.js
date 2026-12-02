@@ -66,7 +66,7 @@ async function processLessonRemindersForLessons(lessons, adminId, io, tenantId, 
           body:
             `${formatDate(lesson.date)}, ${timeRange}` +
             (groupName ? ` · ${groupName}` : ''),
-          icon: '/icons/turtle-192.png',
+          icon: '/brand/brand-icon-192.png',
           tag: `lesson-teacher-${lesson.id}`,
           requireInteraction: false,
           data: {

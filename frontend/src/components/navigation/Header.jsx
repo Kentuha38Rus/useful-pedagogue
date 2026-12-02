@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import styles from './Header.module.scss';
-import turtleIcon from '../../assets/images/turtle-small.png';
+import turtleIcon from '../../assets/images/brand-logo.png';
 import {
   getImpersonation,
   stopImpersonation,
@@ -43,7 +43,7 @@ const Header = () => {
   return (
     <>
       <header className={styles.header}>
-        <img src={turtleIcon} alt="Черепашка" className={styles.logo} />
+        <img src={turtleIcon} alt="Логотип" className={styles.logo} />
         <span className={styles.title}>{brandTitle}</span>
         {isPlatformAdmin && !inImpersonation && (
           <Link to="/platform" className={styles.platformLink}>
