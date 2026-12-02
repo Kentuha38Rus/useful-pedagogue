@@ -363,6 +363,7 @@ module.exports = (io) => {
               sender_id: senderId,
               content,
               is_system: true,
+              metadata: { topic: 'no_response', responseId: r.id },
             });
 
             const messageWithSender = await Message.findOne({
@@ -531,6 +532,7 @@ module.exports = (io) => {
             sender_id: adminId,
             content,
             is_system: true,
+            metadata: { topic: 'attendance', lessonId: lesson.id },
           });
 
           const messageWithSender = await Message.findOne({

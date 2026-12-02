@@ -7,6 +7,15 @@ import Button from '../../components/common/Button';
 const SalaryPage = () => {
   const dispatch = useDispatch();
   const { salary, loading, error } = useSelector((state) => state.admin);
+  const tenantName =
+    useSelector((state) => state.auth.user?.tenantName) || 'Полезный педагог';
+
+  const escapeHtml = (value) =>
+    String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
 
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -115,7 +124,7 @@ const SalaryPage = () => {
       </head>
       <body>
         <h1>Расчётный лист по заработной плате</h1>
-        <h2>Учебный центр «Полезный педагог»</h2>
+        <h2>Учебный центр «${escapeHtml(tenantName)}»</h2>
 
         <div class="info">
           <div><b>Преподаватель:</b> ${teacher.teacherName}</div>

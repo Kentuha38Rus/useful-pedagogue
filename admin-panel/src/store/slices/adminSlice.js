@@ -2,8 +2,24 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../utils/api';
 
 export const fetchStats = createAsyncThunk('admin/fetchStats', async (params = {}) => {
-  const response = await api.get('/admin/stats', { params });
-  return response.data;
+  const request = () =>
+    api.get('/admin/stats', { params, timeout: 30000 });
+
+  try {
+    const response = await request();
+    return response.data;
+  } catch (error) {
+    // Один повторный запрос при таймауте — статистика иногда грузится долго
+    if (
+      error?.code === 'ECONNABORTED' ||
+      /timeout of \d+ms/i.test(String(error?.message || ''))
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const response = await request();
+      return response.data;
+    }
+    throw error;
+  }
 });
 
 export const notifyTodayLessons = createAsyncThunk(

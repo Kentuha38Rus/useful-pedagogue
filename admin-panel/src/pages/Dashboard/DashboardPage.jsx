@@ -230,7 +230,28 @@ const DashboardPage = () => {
   if (!stats) {
     return (
       <div style={{ padding: 40, textAlign: 'center', color: '#b91c1c' }}>
-        Не удалось загрузить статистику{error ? `: ${error}` : ''}
+        <div>
+          Не удалось загрузить статистику{error ? `: ${error}` : ''}
+        </div>
+        <div style={{ marginTop: 8, fontSize: 14, color: '#475569' }}>
+          Попробуйте перезагрузить страницу — обычно это помогает.
+        </div>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          style={{
+            marginTop: 12,
+            padding: '8px 16px',
+            borderRadius: 8,
+            border: 'none',
+            background: '#2563eb',
+            color: '#fff',
+            cursor: 'pointer',
+            fontWeight: 600,
+          }}
+        >
+          Перезагрузить страницу
+        </button>
       </div>
     );
   }

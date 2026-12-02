@@ -74,6 +74,15 @@ const tryRefresh = async () => {
 api.interceptors.response.use(
   (res) => res,
   async (error) => {
+    if (
+      error?.code === 'ECONNABORTED' ||
+      /timeout of \d+ms/i.test(String(error?.message || ''))
+    ) {
+      error.message = 'превышено время ожидания ответа сервера';
+    } else if (error?.message === 'Network Error') {
+      error.message = 'нет связи с сервером';
+    }
+
     const original = error.config;
     const status = error.response?.status;
     const code = error.response?.data?.code;

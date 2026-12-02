@@ -18,6 +18,60 @@ const formatTime = (value) => {
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 };
 
+// Темы автоуведомлений: чтобы сразу было видно, о чём сообщение
+const AUTO_TOPIC_STYLES = {
+  attendance: {
+    label: 'Посещаемость',
+    color: '#b45309',
+    bg: '#fff7ed',
+    border: '#fdba74',
+  },
+  no_response: {
+    label: 'Нет ответа родителя',
+    color: '#b91c1c',
+    bg: '#fef2f2',
+    border: '#fca5a5',
+  },
+  payment: {
+    label: 'Оплата',
+    color: '#166534',
+    bg: '#f0fdf4',
+    border: '#86efac',
+  },
+  system: {
+    label: 'Системное',
+    color: '#475569',
+    bg: '#f8fafc',
+    border: '#cbd5e1',
+  },
+};
+
+const parseMetadata = (value) => {
+  if (!value) return {};
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value) || {};
+    } catch (_) {
+      return {};
+    }
+  }
+  return value;
+};
+
+const autoTopicFor = (message) => {
+  const metadata = parseMetadata(message.metadata);
+  if (metadata.topic && AUTO_TOPIC_STYLES[metadata.topic]) {
+    return metadata.topic;
+  }
+
+  // Совместимость со старыми сообщениями без metadata
+  const text = String(message.content || '').toLowerCase();
+  if (text.includes('посещаемост')) return 'attendance';
+  if (text.includes('не ответил')) return 'no_response';
+  if (text.includes('оплат')) return 'payment';
+  return 'system';
+};
+
 const extractChatId = (params, pathname) => {
   if (params?.chatId) return params.chatId;
   if (params?.dialogId) return params.dialogId;
@@ -192,22 +246,44 @@ const ChatWindow = () => {
 
         {messages.map((msg) => {
           if (msg.is_system) {
+            const topicKey = isAutoChat ? autoTopicFor(msg) : null;
+            const topic = topicKey ? AUTO_TOPIC_STYLES[topicKey] : null;
+
             return (
-              <div key={msg.id} style={{ display: 'flex', justifyContent: 'center', margin: '4px 0' }}>
+              <div key={msg.id} style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}>
                 <div
                   style={{
                     maxWidth: '85%',
-                    padding: '8px 14px',
+                    padding: '10px 14px',
                     borderRadius: 12,
-                    background: '#fef3c7',
-                    color: '#78350f',
+                    background: topic ? topic.bg : '#fef3c7',
+                    color: '#334155',
                     fontSize: 13,
                     fontStyle: 'italic',
                     textAlign: 'center',
-                    border: '1px dashed #fcd34d',
+                    border: `1px solid ${topic ? topic.border : '#fcd34d'}`,
+                    borderLeft: topic
+                      ? `4px solid ${topic.color}`
+                      : '1px dashed #fcd34d',
                     whiteSpace: 'pre-wrap',
+                    boxShadow: '0 1px 2px rgba(15, 23, 42, 0.05)',
                   }}
                 >
+                  {topic && (
+                    <div
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 800,
+                        letterSpacing: 0.4,
+                        textTransform: 'uppercase',
+                        color: topic.color,
+                        marginBottom: 4,
+                        fontStyle: 'normal',
+                      }}
+                    >
+                      {topic.label}
+                    </div>
+                  )}
                   <div>{msg.content}</div>
                   <div style={{ fontSize: 11, opacity: 0.6, marginTop: 4 }}>
                     {formatTime(msg.created_at || msg.createdAt)}
