@@ -5,7 +5,8 @@ import { logout } from '../../store/slices/authSlice';
 import Button from '../common/Button';
 import PushToggle from './PushToggle';
 import TourToggle from './TourToggle';
-import brandLogo from '../../assets/images/brand-logo.png';
+import brandLogoNoU from '../../assets/images/brand-logo-no-u.png';
+import brandULayer from '../../assets/images/brand-u-layer.png';
 
 const Sidebar = ({ isOpen = false, onNavigate }) => {
   const dispatch = useDispatch();
@@ -45,15 +46,21 @@ const Sidebar = ({ isOpen = false, onNavigate }) => {
         style={{
           background: '#fff',
           borderRadius: 12,
-          padding: '10px 12px',
+          padding: '8px 10px',
           margin: '0 16px 20px',
+          display: 'flex',
+          justifyContent: 'center',
         }}
       >
-        <img
-          src={brandLogo}
-          alt="Juurnal"
-          style={{ width: '100%', display: 'block' }}
-        />
+        <div className="admin-brand-logo">
+          <img src={brandLogoNoU} alt="Juurnal" />
+          <img
+            src={brandULayer}
+            alt=""
+            className="admin-brand-logo__u"
+            aria-hidden="true"
+          />
+        </div>
       </div>
       <nav style={{ flex: 1 }}>
         {navItems.map((item) => (

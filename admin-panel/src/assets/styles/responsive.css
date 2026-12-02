@@ -540,3 +540,31 @@
     transform: rotate(360deg);
   }
 }
+/* Логотип в меню админки: буква U с человечками качается как качели */
+.admin-brand-logo {
+  position: relative;
+  width: 150px;
+  aspect-ratio: 940 / 190;
+}
+
+.admin-brand-logo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.admin-brand-logo__u {
+  transform-origin: 20.1% 7.9%;
+  animation: admin-brand-swing 2.2s ease-in-out infinite;
+}
+
+@keyframes admin-brand-swing {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-brand-logo__u { animation: none; }
+}

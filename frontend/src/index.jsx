@@ -34,9 +34,9 @@ const removeBrandSplash = () => {
 };
 
 if (document.readyState === 'complete') {
-  setTimeout(removeBrandSplash, 250);
+  setTimeout(removeBrandSplash, 100);
 } else {
-  window.addEventListener('load', () => setTimeout(removeBrandSplash, 250), {
+  window.addEventListener('load', () => setTimeout(removeBrandSplash, 100), {
     once: true,
   });
 }
