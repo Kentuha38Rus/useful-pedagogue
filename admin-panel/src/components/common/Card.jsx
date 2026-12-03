@@ -6,8 +6,9 @@ const Card = ({ children, style, ...props }) => {
       {...props}
       style={{
         background: 'white',
-        borderRadius: '8px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+        border: '1px solid #dbe4ef',
+        borderRadius: '14px',
+        boxShadow: '0 8px 24px rgba(44, 62, 80, 0.06)',
         padding: '16px',
         ...style,
       }}

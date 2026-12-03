@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTour } from '../../tour/TourProvider';
+import PhosphorIcon from '../common/PhosphorIcon';
 
 const TourToggle = () => {
   const { enabled, setEnabled } = useTour();
@@ -15,8 +16,19 @@ const TourToggle = () => {
         }}
       >
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>🎓 Обучение</div>
-          <div style={{ fontSize: 11, color: '#cbd5e1', marginTop: 2 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            <PhosphorIcon name="graduationCap" size={16} />
+            Обучение
+          </div>
+          <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
             {enabled ? 'Экскурсии включены' : 'Экскурсии выключены'}
           </div>
         </div>
@@ -44,7 +56,7 @@ const TourToggle = () => {
               left: 0,
               right: 0,
               bottom: 0,
-              backgroundColor: enabled ? '#22c55e' : '#64748b',
+              backgroundColor: enabled ? '#4f8fc9' : '#cbd5e1',
               borderRadius: 24,
               transition: '0.3s',
             }}

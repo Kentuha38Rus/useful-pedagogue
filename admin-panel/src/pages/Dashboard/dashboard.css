@@ -3,7 +3,7 @@
    ========================================================= */
 
 .dash-detail {
-  color: #fff;
+  color: #2c3e50;
 }
 
 .dash-detail-head {
@@ -191,8 +191,8 @@
 .dash-week-note {
   padding: 1px 8px;
   border-radius: 999px;
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: #eaf3fb;
+  color: #3f7fb5;
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
@@ -234,7 +234,8 @@
 .dash-participants {
   margin: 8px 0 4px;
   padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.16);
+  background: #f4f7fb;
+  border: 1px solid #dbe4ef;
   border-radius: 10px;
 }
 
@@ -244,9 +245,9 @@
   gap: 8px;
   flex-wrap: wrap;
   padding: 7px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+  border-bottom: 1px solid #dbe4ef;
   font-size: 13px;
-  color: #fff;
+  color: #2c3e50;
 }
 
 .dash-participant:last-child {
@@ -275,8 +276,8 @@
   padding: 4px 10px;
   border: none;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.95);
-  color: #0f172a;
+  background: #eaf3fb;
+  color: #2c3e50;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -285,7 +286,7 @@
 }
 
 .dash-participant-btn:hover:not(:disabled) {
-  background: #fff;
+  background: #dcebfa;
   transform: translateY(-1px);
 }
 

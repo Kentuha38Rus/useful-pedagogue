@@ -7,6 +7,7 @@ import {
   fetchGroupDetails,
 } from '../../store/slices/adminSlice';
 import ChildFormModal from '../../components/children/ChildFormModal';
+import PhosphorIcon from '../../components/common/PhosphorIcon';
 import ParentDetails from './ParentDetails';
 import TeacherDetails from './TeacherDetails';
 import ChildDetails from './ChildDetails';
@@ -244,7 +245,7 @@ const DashboardPage = () => {
             padding: '8px 16px',
             borderRadius: 8,
             border: 'none',
-            background: '#2563eb',
+            background: '#4f8fc9',
             color: '#fff',
             cursor: 'pointer',
             fontWeight: 600,
@@ -263,8 +264,8 @@ const DashboardPage = () => {
       key: 'users',
       label: 'Пользователей всего',
       value: stats.totalUsers ?? 0,
-      icon: '👥',
-      gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      icon: 'usersThree',
+      gradient: 'linear-gradient(135deg, #ffffff 0%, #eaf3fb 100%)',
       items: [
         { title: 'Администраторы', subtitle: `${stats.totalAdmins ?? 0} чел.` },
         { title: 'Учителя', subtitle: `${stats.totalTeachers ?? 0} чел.` },
@@ -276,8 +277,8 @@ const DashboardPage = () => {
       key: 'teachers',
       label: 'Учителей',
       value: stats.totalTeachers ?? 0,
-      icon: '👨‍🏫',
-      gradient: 'linear-gradient(135deg, #2196f3 0%, #00bcd4 100%)',
+      icon: 'chalkboardTeacher',
+      gradient: 'linear-gradient(135deg, #ffffff 0%, #eaf3fb 100%)',
       items: (details.teachers || []).map((t) => ({
         id: t.id,
         title: t.name || t.username || 'Без имени',
@@ -292,8 +293,8 @@ const DashboardPage = () => {
       key: 'parents',
       label: 'Родителей',
       value: stats.totalParents ?? 0,
-      icon: '👪',
-      gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+      icon: 'users',
+      gradient: 'linear-gradient(135deg, #ffffff 0%, #eaf3fb 100%)',
       items: (details.parents || []).map((p) => ({
         id: p.id,
         title: p.name || p.username || 'Без имени',
@@ -308,8 +309,8 @@ const DashboardPage = () => {
       key: 'children',
       label: 'Детей',
       value: stats.totalChildren ?? 0,
-      icon: '🧒',
-      gradient: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)',
+      icon: 'student',
+      gradient: 'linear-gradient(135deg, #ffffff 0%, #eaf3fb 100%)',
       items: (details.children || []).map((c) => ({
         id: c.id,
         title: [c.surname, c.name].filter(Boolean).join(' ') || 'Без имени',
@@ -326,8 +327,8 @@ const DashboardPage = () => {
       key: 'groups',
       label: 'Групп',
       value: stats.totalGroups ?? 0,
-      icon: '🎓',
-      gradient: 'linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%)',
+      icon: 'graduationCap',
+      gradient: 'linear-gradient(135deg, #ffffff 0%, #eaf3fb 100%)',
       items: (details.groups || []).map((g) => ({
         id: g.id,
         title: g.name || 'Без названия',
@@ -347,8 +348,8 @@ const DashboardPage = () => {
       key: 'courses',
       label: 'Курсов',
       value: stats.totalCourses ?? 0,
-      icon: '📚',
-      gradient: 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)',
+      icon: 'books',
+      gradient: 'linear-gradient(135deg, #ffffff 0%, #eaf3fb 100%)',
       items: (details.courses || []).map((c) => ({
         title: c.name || 'Без названия',
         subtitle:
@@ -362,8 +363,8 @@ const DashboardPage = () => {
       key: 'todayLessons',
       label: 'Занятий сегодня',
       value: stats.todayLessons ?? 0,
-      icon: '📅',
-      gradient: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
+      icon: 'calendarDots',
+      gradient: 'linear-gradient(135deg, #ffffff 0%, #eaf3fb 100%)',
       items: details.todayLessons || [],
       emptyText: 'Сегодня занятий нет',
     },
@@ -371,8 +372,8 @@ const DashboardPage = () => {
       key: 'unassignedChildren',
       label: 'Детей без группы',
       value: stats.unassignedChildren ?? 0,
-      icon: '⚠️',
-      gradient: 'linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)',
+      icon: 'warning',
+      gradient: 'linear-gradient(135deg, #ffffff 0%, #eaf3fb 100%)',
       items: (details.unassignedChildren || []).map((c) => ({
         id: c.id,
         title: [c.surname, c.name].filter(Boolean).join(' ') || 'Без имени',
@@ -497,17 +498,17 @@ const DashboardPage = () => {
                 background: card.gradient,
                 borderRadius: 14,
                 padding: '14px 20px',
-                color: '#fff',
+                color: '#2c3e50',
                 cursor: 'pointer',
-                boxShadow: '0 6px 16px rgba(0,0,0,0.10)',
+                boxShadow: '0 8px 24px rgba(44, 62, 80, 0.07)',
                 position: 'relative',
                 overflow: 'hidden',
                 userSelect: 'none',
               }}
             >
               <div className="dash-card-header">
-                <div style={{ fontSize: 30, lineHeight: 1, width: 40, textAlign: 'center', flexShrink: 0 }} aria-hidden="true">
-                  {card.icon}
+                <div style={{ width: 40, display: 'flex', justifyContent: 'center', flexShrink: 0 }}>
+                  <PhosphorIcon name={card.icon} size={34} />
                 </div>
                 <div style={{ fontSize: 15, fontWeight: 600, opacity: 0.95, flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {card.label}

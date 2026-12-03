@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { fetchDialogs, deleteChat } from '../../store/slices/chatSlice';
 import ChatComposerModal from './ChatComposerModal';
+import PhosphorIcon from '../common/PhosphorIcon';
 
 const roleLabel = (role) => {
   switch (role) {
@@ -106,7 +107,7 @@ const ChatList = () => {
             fontWeight: 600,
           }}
         >
-          📢 Рассылка
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><PhosphorIcon name="bell" size={16} /> Рассылка</span>
         </button>
       </div>
 
@@ -154,7 +155,7 @@ const ChatList = () => {
                 marginBottom: 8,
                 borderRadius: 10,
                 border: '1px solid #e2e8f0',
-                background: isActive ? '#eff6ff' : '#fff',
+                background: isActive ? '#eaf3fb' : '#fff',
                 ...accent,
                 transition: 'background .15s, box-shadow .15s',
               }}

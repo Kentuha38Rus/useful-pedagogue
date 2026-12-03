@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import PhosphorIcon from '../common/PhosphorIcon';
 import {
   subscribeAdminPush,
   unsubscribeAdminPush,
@@ -107,8 +108,19 @@ const PushToggle = () => {
         }}
       >
         <div>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>Уведомления</div>
-          <div style={{ fontSize: 11, color: '#cbd5e1', marginTop: 2 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            <PhosphorIcon name="bell" size={16} />
+            Уведомления
+          </div>
+          <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
             {!checked
               ? 'Проверяем...'
               : enabled
@@ -141,7 +153,7 @@ const PushToggle = () => {
               left: 0,
               right: 0,
               bottom: 0,
-              backgroundColor: enabled ? '#22c55e' : '#64748b',
+              backgroundColor: enabled ? '#4f8fc9' : '#cbd5e1',
               borderRadius: 24,
               transition: '0.3s',
               opacity: busy || !supported ? 0.6 : 1,
@@ -171,7 +183,7 @@ const PushToggle = () => {
             marginTop: 8,
             fontSize: 11,
             lineHeight: 1.35,
-            color: '#fecaca',
+            color: '#b91c1c',
           }}
         >
           {error}
@@ -184,7 +196,7 @@ const PushToggle = () => {
             marginTop: 8,
             fontSize: 11,
             lineHeight: 1.35,
-            color: '#cbd5e1',
+            color: '#64748b',
           }}
         >
           Этот браузер не поддерживает push-уведомления.

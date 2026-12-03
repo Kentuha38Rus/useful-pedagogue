@@ -12,6 +12,7 @@ import {
 import { ensureSocketConnected, getSocket } from '../../utils/socket';
 import useLessonIntent from '../../hooks/useLessonIntent';
 import MessageInput from './MessageInput';
+import PhosphorIcon from '../icons/PhosphorIcon';
 
 const formatTime = (value) => {
   if (!value) return '';
@@ -325,7 +326,7 @@ const ChatWindow = () => {
                                   opacity: st.loading || st.status ? 0.6 : 1,
                                 }}
                               >
-                                ✅ Приду
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><PhosphorIcon name="checkCircle" size={14} gradient /> Приду</span>
                               </button>
                               <button
                                 type="button"
@@ -345,17 +346,17 @@ const ChatWindow = () => {
                                   opacity: st.loading || st.status ? 0.6 : 1,
                                 }}
                               >
-                                ❌ Не приду
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><PhosphorIcon name="xCircle" size={14} gradient /> Не приду</span>
                               </button>
                             </div>
                             {st.message && (
                               <div style={{ fontSize: 12, color: '#1e7a45', marginTop: 4 }}>
-                                ✅ {st.message}
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><PhosphorIcon name="checkCircle" size={13} gradient /> {st.message}</span>
                               </div>
                             )}
                             {st.error && (
                               <div style={{ fontSize: 12, color: '#a5281b', marginTop: 4 }}>
-                                ⚠️ {st.error}
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><PhosphorIcon name="warning" size={13} gradient /> {st.error}</span>
                               </div>
                             )}
                           </div>
@@ -383,7 +384,7 @@ const ChatWindow = () => {
             fontSize: 13,
           }}
         >
-          ⚠️ {sendError}
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><PhosphorIcon name="warning" size={14} gradient /> {sendError}</span>
         </div>
       )}
 

@@ -306,7 +306,10 @@ const BottomNav = () => {
             end={item.end}
           >
             <span className={styles.icon}>
-              <PhosphorIcon name={item.icon} />
+              <PhosphorIcon
+                name={item.icon}
+                gradient={index !== coloredIndex}
+              />
             </span>
             <span className={styles.label}>{item.label}</span>
             {item.badge > 0 && (

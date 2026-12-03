@@ -6,6 +6,7 @@ import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import Card from '../../components/common/Card';
 import EyeIcon from '../../components/common/EyeIcon';
+import brandLogo from '../../assets/images/brand-logo.webp';
 
 const LoginPage = () => {
   const [identifier, setIdentifier] = useState('');
@@ -32,15 +33,17 @@ const LoginPage = () => {
     alignItems: 'center',
     minHeight: '100vh',
     padding: '16px',
-    background: '#f0f2f5',
+    background:
+      'radial-gradient(circle at 15% 0%, #e6f1fb 0, rgba(230, 241, 251, 0) 45%), #f4f7fb',
   };
   const cardStyle = {
     width: '100%',
     maxWidth: '400px',
     padding: '30px',
-    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+    boxShadow: '0 18px 50px rgba(44, 62, 80, 0.12)',
     background: 'white',
-    borderRadius: '8px',
+    border: '1px solid #dbe4ef',
+    borderRadius: '22px',
   };
   const errorStyle = {
     color: 'red',
@@ -50,7 +53,19 @@ const LoginPage = () => {
   return (
     <div style={containerStyle}>
       <Card style={cardStyle}>
-        <h2>Вход в админ-панель</h2>
+        <img
+          src={brandLogo}
+          alt="Juurnal"
+          style={{
+            width: 180,
+            maxWidth: '100%',
+            display: 'block',
+            margin: '0 auto 18px',
+          }}
+        />
+        <h2 style={{ textAlign: 'center', marginBottom: 20 }}>
+          Вход в админ-панель
+        </h2>
         <form onSubmit={handleSubmit}>
           <Input
             label="Введите логин или email"

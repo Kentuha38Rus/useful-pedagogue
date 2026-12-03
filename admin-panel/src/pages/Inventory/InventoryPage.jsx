@@ -12,6 +12,7 @@ import api from '../../utils/api';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
+import PhosphorIcon from '../../components/common/PhosphorIcon';
 
 const STATUS_LABELS = {
   in_use: 'в работе',
@@ -760,7 +761,7 @@ const BalanceHistoryModal = ({ balance, onClose }) => {
                 <Line
                   type="monotone"
                   dataKey="price"
-                  stroke="#2563eb"
+                  stroke="#4f8fc9"
                   strokeWidth={2}
                   dot={{ r: 4 }}
                   activeDot={{ r: 6 }}
@@ -1204,7 +1205,7 @@ const InventoryPage = () => {
         padding: '8px 14px',
         borderRadius: 8,
         border: '1px solid #cbd5e1',
-        background: tab === key ? '#2563eb' : '#fff',
+        background: tab === key ? '#4f8fc9' : '#fff',
         color: tab === key ? '#fff' : '#0f172a',
         cursor: 'pointer',
         fontWeight: 600,
@@ -1237,7 +1238,7 @@ const InventoryPage = () => {
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Button variant="secondary" onClick={downloadXlsx}>
-            📊 Скачать .xlsx
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><PhosphorIcon name="downloadSimple" size={17} /> Скачать .xlsx</span>
           </Button>
           {tab === 'units' && (
             <Button onClick={() => setModal({ type: 'unit' })}>+ Приход оборудования</Button>
@@ -1356,7 +1357,7 @@ const InventoryPage = () => {
               variant="secondary"
               onClick={() => printWriteOffAct(lastAct.unit, lastAct.movement)}
             >
-              🖨 Напечатать акт
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><PhosphorIcon name="printer" size={17} /> Напечатать акт</span>
             </Button>
             <Button variant="secondary" onClick={() => setLastAct(null)}>
               Скрыть

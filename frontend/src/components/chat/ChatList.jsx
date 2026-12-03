@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { fetchDialogs, deleteChat } from '../../store/slices/chatSlice';
 import Card from '../common/Card';
+import PhosphorIcon from '../icons/PhosphorIcon';
 import api from '../../utils/api';
 import styles from './ChatList.module.scss';
 
@@ -65,7 +66,16 @@ const ChatList = () => {
         onClick={handleWriteAdmin}
         disabled={starting || !myUserId}
       >
-        {starting ? 'Открываем...' : '✍️ Написать администратору'}
+        {starting ? (
+          'Открываем...'
+        ) : (
+          <span
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          >
+            <PhosphorIcon name="pencilSimple" size={16} gradient />
+            Написать администратору
+          </span>
+        )}
       </button>
     );
 

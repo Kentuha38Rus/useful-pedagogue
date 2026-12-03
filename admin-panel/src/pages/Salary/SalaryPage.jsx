@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchSalary } from '../../store/slices/adminSlice';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
+import PhosphorIcon from '../../components/common/PhosphorIcon';
 
 const SalaryPage = () => {
   const dispatch = useDispatch();
@@ -306,7 +307,7 @@ const SalaryPage = () => {
                           size="small"
                           onClick={() => handlePrint(t)}
                         >
-                          🖨 Печать
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><PhosphorIcon name="printer" size={16} /> Печать</span>
                         </Button>
                       </td>
                     </tr>

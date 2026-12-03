@@ -1,4 +1,4 @@
-const { Op } = require('sequelize');
+﻿const { Op } = require('sequelize');
 const {
   FinanceCategory,
   FinanceTransaction,
@@ -1201,46 +1201,108 @@ exports.generateSalary = async (req, res, next) => {
     let total = 0;
 
     for (const teacher of report.teachers) {
-      const amount = toMoney(teacher.salary);
-      if (amount <= 0) continue;
+      const totalAmount = toMoney(teacher.salary);
+      if (totalAmount <= 0) continue;
 
-      const existing = await FinanceTransaction.findOne({
-        where: {
-          tenantId: tid,
-          source: 'salary',
-          sourceId: teacher.teacherId,
-          period,
-        },
-      });
-      if (existing) {
-        // Старые начисления могли быть созданы без филиала.
-        // Если сейчас филиал выбран — исправляем привязку.
-        if (requestedBranchId && !existing.branchId) {
-          existing.branchId = requestedBranchId;
-          await existing.save();
-          updated += 1;
+      let allocations = (teacher.branches || [])
+        .map((branch) => ({
+          branchId: branch.branchId || null,
+          branchName: branch.branchName || null,
+          amount: toMoney(branch.salary),
+        }))
+        .filter((branch) => branch.amount > 0);
+
+      if (requestedBranchId) {
+        const selected = allocations.filter(
+          (branch) => branch.branchId === requestedBranchId
+        );
+        if (selected.length > 0) {
+          allocations = selected;
+        } else if (allocations.every((branch) => !branch.branchId)) {
+          // Старые данные без филиала: уважаем явно выбранный филиал.
+          allocations = [
+            { branchId: requestedBranchId, branchName: null, amount: totalAmount },
+          ];
         } else {
-          skipped += 1;
+          allocations = [];
         }
+      } else if (allocations.length === 0) {
+        allocations = [
+          { branchId: null, branchName: null, amount: totalAmount },
+        ];
+      }
+
+      if (allocations.length === 0) {
+        skipped += 1;
         continue;
       }
 
-      await FinanceTransaction.create({
-        tenantId: tid,
-        branchId: requestedBranchId,
-        type: 'expense',
-        categoryId: category.id,
-        amount,
-        occurredAt: bounds.to,
-        method: 'other',
-        comment: `Зарплата: ${teacher.teacherName} за ${period}`,
-        source: 'salary',
-        sourceId: teacher.teacherId,
-        period,
-        createdBy: req.user.id,
-      });
-      created += 1;
-      total += amount;
+      const existingRows = (
+        await FinanceTransaction.findAll({
+          where: {
+            tenantId: tid,
+            source: 'salary',
+            period,
+          },
+        })
+      ).filter(
+        (row) =>
+          String(row.sourceId || '') === String(teacher.teacherId) ||
+          (!row.sourceId &&
+            String(row.comment || '').includes(teacher.teacherName))
+      );
+
+      const pending = allocations.slice();
+
+      for (const existing of existingRows) {
+        if (existing.branchId) {
+          const matchIndex = pending.findIndex(
+            (branch) =>
+              branch.branchId === existing.branchId &&
+              Math.abs(branch.amount - toMoney(existing.amount)) < 1
+          );
+          if (matchIndex >= 0) pending.splice(matchIndex, 1);
+          else skipped += 1;
+        } else {
+          // Старое начисление без филиала: если сумма совпадает
+          // с одной из веток — просто проставляем филиал.
+          const matchIndex = pending.findIndex(
+            (branch) =>
+              branch.branchId &&
+              Math.abs(branch.amount - toMoney(existing.amount)) < 1
+          );
+          if (matchIndex >= 0) {
+            existing.branchId = pending[matchIndex].branchId;
+            existing.sourceId = teacher.teacherId;
+            await existing.save();
+            updated += 1;
+            pending.splice(matchIndex, 1);
+          } else {
+            skipped += 1;
+          }
+        }
+      }
+
+      for (const branch of pending) {
+        await FinanceTransaction.create({
+          tenantId: tid,
+          branchId: branch.branchId,
+          type: 'expense',
+          categoryId: category.id,
+          amount: branch.amount,
+          occurredAt: bounds.to,
+          method: 'other',
+          comment: `Зарплата: ${teacher.teacherName} за ${period}${
+            branch.branchName ? ` (${branch.branchName})` : ''
+          }`,
+          source: 'salary',
+          sourceId: teacher.teacherId,
+          period,
+          createdBy: req.user.id,
+        });
+        created += 1;
+        total += branch.amount;
+      }
     }
 
     res.json({

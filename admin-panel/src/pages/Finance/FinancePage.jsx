@@ -17,7 +17,7 @@ import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 
-const COLORS = ['#2563eb', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16'];
+const COLORS = ['#4f8fc9', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16'];
 
 const money = (value) =>
   Number(value || 0).toLocaleString('ru-RU', {
@@ -1087,7 +1087,7 @@ const FinancePage = () => {
         padding: '8px 14px',
         borderRadius: 8,
         border: '1px solid #cbd5e1',
-        background: tab === key ? '#2563eb' : '#fff',
+        background: tab === key ? '#4f8fc9' : '#fff',
         color: tab === key ? '#fff' : '#0f172a',
         cursor: 'pointer',
         fontWeight: 600,
@@ -1390,7 +1390,7 @@ const FinancePage = () => {
                         <button
                           type="button"
                           onClick={() => setModal({ type: 'transaction', transaction: tx })}
-                          style={{ border: 'none', background: 'transparent', color: '#2563eb', cursor: 'pointer' }}
+                          style={{ border: 'none', background: 'transparent', color: '#4f8fc9', cursor: 'pointer' }}
                         >
                           Изменить
                         </button>
@@ -1513,7 +1513,7 @@ const FinancePage = () => {
                         style={{
                           border: 'none',
                           background: 'transparent',
-                          color: '#2563eb',
+                          color: '#4f8fc9',
                           cursor: 'pointer',
                           fontWeight: 600,
                         }}
@@ -1599,7 +1599,7 @@ const FinancePage = () => {
                         <button
                           type="button"
                           onClick={() => setModal({ type: 'category', category })}
-                          style={{ border: 'none', background: 'transparent', color: '#2563eb', cursor: 'pointer' }}
+                          style={{ border: 'none', background: 'transparent', color: '#4f8fc9', cursor: 'pointer' }}
                         >
                           Изменить
                         </button>

@@ -10,7 +10,7 @@ const PaymentsPage = () => (
         Платежи родителей теперь ведутся в разделе «Финансы»: начисления за месяц,
         фактические оплаты, долги и общая аналитика по филиалам.
       </p>
-      <Link to="/finance" style={{ color: '#2563eb', fontWeight: 600 }}>
+      <Link to="/finance" style={{ color: '#4f8fc9', fontWeight: 600 }}>
         Перейти в «Финансы» →
       </Link>
     </Card>

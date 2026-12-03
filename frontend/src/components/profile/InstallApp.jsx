@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Card from '../common/Card';
 import Button from '../common/Button';
+import PhosphorIcon from '../icons/PhosphorIcon';
 import {
   clearInstallPrompt,
   getInstallPrompt,
@@ -162,7 +163,9 @@ const InstallApp = () => {
   return (
     <Card className={styles.installCard}>
       <div className={styles.header}>
-        <div className={styles.icon} aria-hidden="true">📲</div>
+        <div className={styles.icon} aria-hidden="true">
+          <PhosphorIcon name="deviceMobile" size={32} gradient />
+        </div>
         <div className={styles.text}>
           <div className={styles.badge}>Ваш браузер: {browser.name}</div>
           <h3>Установить приложение</h3>
@@ -268,8 +271,9 @@ const InstallApp = () => {
           )}
 
           <div className={styles.pushNote}>
-            🔔 После установки включите уведомления в разделе «Настройки
-            уведомлений» — иначе push не придут.
+            <PhosphorIcon name="bell" size={14} gradient /> После установки
+            включите уведомления в разделе «Настройки уведомлений» — иначе push
+            не придут.
           </div>
         </div>
       )}

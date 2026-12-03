@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { fetchMySchedule } from '../../store/slices/scheduleSlice';
 import Card from '../../components/common/Card';
 import InstallApp from '../../components/profile/InstallApp';
+import PhosphorIcon from '../../components/icons/PhosphorIcon';
 import styles from './HomePage.module.scss';
 
 const toLocalDateStr = (date) => {
@@ -64,13 +65,23 @@ const HomePage = () => {
             className={styles.actionCard}
             onClick={() => navigate('/app/profile')}
           >
-            👶 Профиль
+            <span
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
+            >
+              <PhosphorIcon name="user" size={22} gradient />
+              Профиль
+            </span>
           </Card>
           <Card
             className={styles.actionCard}
             onClick={() => navigate('/app/schedule')}
           >
-            📅 Расписание
+            <span
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
+            >
+              <PhosphorIcon name="calendar" size={22} gradient />
+              Расписание
+            </span>
           </Card>
         </div>
       </section>

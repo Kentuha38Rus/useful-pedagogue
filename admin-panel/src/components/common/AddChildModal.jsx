@@ -265,7 +265,7 @@ const styles = {
   linkButton: {
     border: 'none',
     background: 'transparent',
-    color: '#2563eb',
+    color: '#4f8fc9',
     cursor: 'pointer',
     padding: 0,
     fontSize: 13,

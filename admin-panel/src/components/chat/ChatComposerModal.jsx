@@ -303,7 +303,7 @@ const ChatComposerModal = ({
                     {user.email ? ` · ${user.email}` : ''}
                   </div>
                 </div>
-                {isDialog && <span style={{ color: '#2563eb' }}>Открыть</span>}
+                {isDialog && <span style={{ color: '#4f8fc9' }}>Открыть</span>}
               </div>
             ))}
           </div>

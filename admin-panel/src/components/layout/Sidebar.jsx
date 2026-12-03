@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../../store/slices/authSlice';
 import Button from '../common/Button';
+import PhosphorIcon from '../common/PhosphorIcon';
 import PushToggle from './PushToggle';
 import TourToggle from './TourToggle';
 import brandLogoNoU from '../../assets/images/brand-logo-no-u.webp';
@@ -19,25 +20,26 @@ const Sidebar = ({ isOpen = false, onNavigate }) => {
   };
 
   const navItems = [
-    { to: '/', label: 'Информационная панель' },
-    { to: '/users', label: 'Пользователи' },
-    { to: '/groups', label: 'Группы' },
-    { to: '/courses', label: 'Курсы' },
-    { to: '/finance', label: '💰 Финансы' },
-    { to: '/inventory', label: '📦 Имущество' },
-    { to: '/branches', label: '🏢 Филиалы' },
-    { to: '/salary', label: '💰 Зарплата' },
-    { to: '/chats', label: '💬 Чаты', badge: unreadTotal },
-    { to: '/settings', label: '⚙️ Настройки' },
-    { to: '/training', label: '🎓 Обучение' },
+    { to: '/', label: 'Информационная панель', icon: 'squaresFour' },
+    { to: '/users', label: 'Пользователи', icon: 'usersThree' },
+    { to: '/groups', label: 'Группы', icon: 'users' },
+    { to: '/courses', label: 'Курсы', icon: 'books' },
+    { to: '/finance', label: 'Финансы', icon: 'wallet' },
+    { to: '/inventory', label: 'Имущество', icon: 'package' },
+    { to: '/branches', label: 'Филиалы', icon: 'buildings' },
+    { to: '/salary', label: 'Зарплата', icon: 'money' },
+    { to: '/chats', label: 'Чаты', icon: 'chatsCircle', badge: unreadTotal },
+    { to: '/settings', label: 'Настройки', icon: 'gearSix' },
+    { to: '/training', label: 'Обучение', icon: 'graduationCap' },
   ];
 
   return (
     <div
       className={`admin-sidebar${isOpen ? ' is-open' : ''}`}
       style={{
-        backgroundColor: '#2c3e50',
-        color: 'white',
+        backgroundColor: '#ffffff',
+        color: '#2c3e50',
+        borderRight: '1px solid #dbe4ef',
         display: 'flex',
         flexDirection: 'column',
       }}
@@ -45,6 +47,7 @@ const Sidebar = ({ isOpen = false, onNavigate }) => {
       <div
         style={{
           background: '#fff',
+          border: '1px solid #dbe4ef',
           borderRadius: 12,
           padding: '8px 10px',
           margin: '0 16px 20px',
@@ -73,14 +76,32 @@ const Sidebar = ({ isOpen = false, onNavigate }) => {
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              padding: '12px 20px',
-              color: 'white',
+              gap: 10,
+              padding: '11px 16px',
+              color: isActive ? '#2c3e50' : '#3f4a56',
+              fontWeight: isActive ? 700 : 500,
               textDecoration: 'none',
-              backgroundColor: isActive ? '#34495e' : 'transparent',
-              borderLeft: isActive ? '4px solid #4A90E2' : '4px solid transparent',
+              backgroundColor: isActive ? '#eaf3fb' : 'transparent',
+              borderLeft: isActive
+                ? '3px solid #a9c9ea'
+                : '3px solid transparent',
             })}
           >
-            <span>{item.label}</span>
+            <span
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                minWidth: 0,
+              }}
+            >
+              <PhosphorIcon
+                name={item.icon}
+                size={21}
+                style={{ flexShrink: 0 }}
+              />
+              <span>{item.label}</span>
+            </span>
             {item.badge > 0 && (
               <span
                 style={{
@@ -106,7 +127,11 @@ const Sidebar = ({ isOpen = false, onNavigate }) => {
       <TourToggle />
       <PushToggle />
       <div style={{ padding: '20px' }}>
-        <Button variant="danger" onClick={handleLogout} style={{ width: '100%' }}>
+        <Button
+          variant="danger"
+          onClick={handleLogout}
+          style={{ width: '100%' }}
+        >
           Выйти
         </Button>
       </div>

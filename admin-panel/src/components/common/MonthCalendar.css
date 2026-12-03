@@ -88,12 +88,12 @@
 }
 
 .mc-day--today {
-  border-color: #2563eb;
+  border-color: #4f8fc9;
 }
 
 .mc-day--selected {
-  background: #2563eb;
-  border-color: #1d4ed8;
+  background: #4f8fc9;
+  border-color: #3f7fb5;
   color: #fff;
 }
 
@@ -164,7 +164,7 @@
 .mc-time {
   flex-shrink: 0;
   font-weight: 700;
-  color: #1d4ed8;
+  color: #3f7fb5;
   white-space: nowrap;
 }
 
@@ -194,7 +194,7 @@
   border: 1px solid #cbd5e1;
   border-radius: 7px;
   background: #f8fafc;
-  color: #1d4ed8;
+  color: #3f7fb5;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;

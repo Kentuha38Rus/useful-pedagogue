@@ -1,5 +1,5 @@
 const { Op } = require('sequelize');
-const { User, Group, Course, Lesson, Attendance, Child } = require('../models');
+const { User, Group, Course, Branch, Lesson, Attendance, Child } = require('../models');
 
 const TEACHER_SHARE = 0.4;
 
@@ -20,7 +20,10 @@ async function computeSalaryReport(tenantId, from, to) {
   for (const teacher of teachers) {
     const groups = await Group.findAll({
       where: { teacherId: teacher.id, tenantId },
-      include: [{ model: Course, as: 'course' }],
+      include: [
+        { model: Course, as: 'course' },
+        { model: Branch, as: 'branch', attributes: ['id', 'name'] },
+      ],
     });
     const groupIds = groups.map((g) => g.id);
 
@@ -40,7 +43,14 @@ async function computeSalaryReport(tenantId, from, to) {
     const lessons = await Lesson.findAll({
       where: lessonWhere,
       include: [
-        { model: Group, as: 'group', include: [{ model: Course, as: 'course' }] },
+        {
+          model: Group,
+          as: 'group',
+          include: [
+            { model: Course, as: 'course' },
+            { model: Branch, as: 'branch', attributes: ['id', 'name'] },
+          ],
+        },
         {
           model: Attendance,
           as: 'attendances',
@@ -56,6 +66,7 @@ async function computeSalaryReport(tenantId, from, to) {
     let revenue = 0;
     let salary = 0;
     const details = [];
+    const branchTotals = new Map();
 
     for (const lesson of lessons) {
       const course = lesson.group && lesson.group.course;
@@ -86,11 +97,23 @@ async function computeSalaryReport(tenantId, from, to) {
 
       const lessonRevenue = present * price;
       const lessonSalary = lessonRevenue * TEACHER_SHARE;
+      const branchId = lesson.group ? lesson.group.branchId : null;
+      const branchName = lesson.group?.branch?.name || null;
 
       lessonsCount += 1;
       presentCount += present;
       revenue += lessonRevenue;
       salary += lessonSalary;
+
+      const branchKey = branchId || 'none';
+      if (!branchTotals.has(branchKey)) {
+        branchTotals.set(branchKey, {
+          branchId: branchId || null,
+          branchName: branchName || 'Без филиала',
+          salary: 0,
+        });
+      }
+      branchTotals.get(branchKey).salary += lessonSalary;
 
       details.push({
         lessonId: lesson.id,
@@ -99,6 +122,8 @@ async function computeSalaryReport(tenantId, from, to) {
         endTime: lesson.endTime,
         groupName: lesson.group ? lesson.group.name : '—',
         courseName: course ? course.name : '—',
+        branchId: branchId || null,
+        branchName: branchName || 'Без филиала',
         price,
         presentCount: present,
         lateCount: late,
@@ -120,6 +145,7 @@ async function computeSalaryReport(tenantId, from, to) {
         presentCount,
         revenue,
         salary,
+        branches: Array.from(branchTotals.values()),
         details,
       });
       totalRevenue += revenue;

@@ -135,7 +135,7 @@ const TourOverlay = ({
       >
         <div
           style={{
-            background: 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)',
+            background: 'linear-gradient(135deg, #4f8fc9 0%, #7c3aed 100%)',
             color: '#fff',
             padding: '12px 16px',
           }}
@@ -159,7 +159,7 @@ const TourOverlay = ({
                 marginTop: 12,
                 padding: '10px 12px',
                 borderRadius: 10,
-                background: '#eff6ff',
+                background: '#eaf3fb',
                 border: '1px solid #bfdbfe',
                 color: '#1e3a8a',
                 fontSize: 12.5,
@@ -177,7 +177,7 @@ const TourOverlay = ({
                 height: 4,
                 borderRadius: 4,
                 width: `${((stepIndex + 1) / total) * 100}%`,
-                background: 'linear-gradient(90deg, #2563eb, #7c3aed)',
+                background: 'linear-gradient(90deg, #4f8fc9, #7c3aed)',
                 transition: 'width .25s ease',
               }}
             />
@@ -231,7 +231,7 @@ const TourOverlay = ({
                   padding: '8px 16px',
                   borderRadius: 8,
                   border: 'none',
-                  background: 'linear-gradient(135deg, #2563eb, #7c3aed)',
+                  background: 'linear-gradient(135deg, #4f8fc9, #7c3aed)',
                   color: '#fff',
                   cursor: 'pointer',
                   fontSize: 13,
@@ -564,7 +564,7 @@ export const TourProvider = ({ children }) => {
             height: 52,
             borderRadius: '50%',
             border: 'none',
-            background: 'linear-gradient(135deg, #2563eb, #7c3aed)',
+            background: 'linear-gradient(135deg, #4f8fc9, #7c3aed)',
             color: '#fff',
             fontSize: 22,
             cursor: 'pointer',

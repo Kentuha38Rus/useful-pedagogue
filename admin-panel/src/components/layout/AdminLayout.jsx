@@ -2,6 +2,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import ErrorBoundary from '../common/ErrorBoundary';
+import PhosphorIcon from '../common/PhosphorIcon';
 
 // Заголовок в мобильной шапке — по адресу страницы
 const TITLES = {
@@ -68,7 +69,7 @@ const AdminLayout = ({ children }) => {
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen(true)}
         >
-          ☰
+          <PhosphorIcon name="list" size={22} />
         </button>
         <div className="mobile-bar__title">{getTitle(location.pathname)}</div>
       </header>

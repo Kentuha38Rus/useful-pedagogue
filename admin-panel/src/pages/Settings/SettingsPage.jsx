@@ -196,7 +196,7 @@ const SettingsPage = () => {
                   marginTop: 10,
                   border: 'none',
                   background: 'transparent',
-                  color: '#2563eb',
+                  color: '#4f8fc9',
                   cursor: 'pointer',
                   padding: 0,
                   fontSize: 13,
@@ -228,7 +228,7 @@ const SettingsPage = () => {
                 borderRadius: 8,
                 border: 'none',
                 background:
-                  saving || timezone === savedTimezone ? '#cbd5e1' : '#2563eb',
+                  saving || timezone === savedTimezone ? '#cbd5e1' : '#4f8fc9',
                 color: '#fff',
                 fontSize: 14,
                 fontWeight: 600,

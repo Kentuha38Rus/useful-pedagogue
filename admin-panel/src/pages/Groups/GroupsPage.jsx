@@ -133,7 +133,7 @@ const GroupLessonsList = ({ lessons, groupName, courseName }) => {
         style={{
           border: 'none',
           background: 'transparent',
-          color: '#2563eb',
+          color: '#4f8fc9',
           cursor: 'pointer',
           padding: 0,
           fontSize: 13,
@@ -604,7 +604,7 @@ const GroupsPage = () => {
                       style={{
                         display: 'block',
                         fontSize: 12,
-                        color: '#2563eb',
+                        color: '#4f8fc9',
                         marginTop: 2,
                       }}
                     >
