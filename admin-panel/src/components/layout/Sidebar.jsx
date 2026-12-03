@@ -5,8 +5,8 @@ import { logout } from '../../store/slices/authSlice';
 import Button from '../common/Button';
 import PushToggle from './PushToggle';
 import TourToggle from './TourToggle';
-import brandLogoNoU from '../../assets/images/brand-logo-no-u.png';
-import brandULayer from '../../assets/images/brand-u-layer.png';
+import brandLogoNoU from '../../assets/images/brand-logo-no-u.webp';
+import brandULayer from '../../assets/images/brand-u-layer.webp';
 
 const Sidebar = ({ isOpen = false, onNavigate }) => {
   const dispatch = useDispatch();

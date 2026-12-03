@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import ErrorBoundary from '../common/ErrorBoundary';
@@ -84,7 +84,17 @@ const AdminLayout = ({ children }) => {
       )}
 
       <main className="admin-content">
-        <ErrorBoundary>{children}</ErrorBoundary>
+        <ErrorBoundary>
+          <Suspense
+            fallback={
+              <div style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>
+                Загрузка...
+              </div>
+            }
+          >
+            {children}
+          </Suspense>
+        </ErrorBoundary>
       </main>
     </div>
   );

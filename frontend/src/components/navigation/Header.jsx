@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import styles from './Header.module.scss';
-import turtleIcon from '../../assets/images/brand-logo-no-u.png';
-import turtleIconU from '../../assets/images/brand-u-layer.png';
+import turtleIcon from '../../assets/images/brand-logo-no-u.webp';
+import turtleIconU from '../../assets/images/brand-u-layer.webp';
 import {
   getImpersonation,
   stopImpersonation,

@@ -39,10 +39,17 @@ export default defineConfig(({ mode }) => {
           ],
         },
 
-        includeAssets: ['favicon.ico', 'robots.txt', 'brand/*.png'],
+        includeAssets: ['favicon.ico', 'robots.txt'],
 
         injectManifest: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+          globPatterns: ['**/*.{js,css,html,webmanifest,woff2,webp}'],
+          globIgnores: [
+            'photo/**',
+            'video/**',
+            'icons/**',
+            'brand/**',
+            'downloads/**',
+          ],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         },
 

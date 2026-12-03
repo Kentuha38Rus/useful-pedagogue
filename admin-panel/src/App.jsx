@@ -14,16 +14,17 @@ function App() {
     (state) => state.auth
   );
 
-  // Загрузка профиля
+  // Загрузка профиля: показываем кэш сразу, /me обновляем в фоне.
   useEffect(() => {
-    // Если мы на странице логина — не пытаемся загружать профиль,
-    // иначе старый токен вызовет 401 Unauthorized.
-    if (window.location.pathname === '/login') return;
+    if (window.location.pathname === '/login') return undefined;
 
     const token = localStorage.getItem('token');
-    if (token && !user && !loading && !initialized) {
-      dispatch(loadUser());
+    if (!token) {
+      dispatch(forceInitialized());
+      return undefined;
     }
+
+    dispatch(loadUser());
 
     const timer = setTimeout(() => {
       if (!initialized) {
@@ -33,7 +34,7 @@ function App() {
     }, 5000);
 
     return () => clearTimeout(timer);
-  }, [dispatch, user, loading, initialized]);
+  }, [dispatch]);
 
   // Инициализация чата после появления user
   useEffect(() => {

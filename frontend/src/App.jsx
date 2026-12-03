@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 
@@ -9,18 +9,34 @@ import './utils/installPrompt';
 
 import BottomNav from './components/navigation/BottomNav';
 import Header from './components/navigation/Header';
-import HomePage from './pages/Home/HomePage';
-import CoursesPage from './pages/Courses/CoursesPage';
-import ChatsPage from './pages/Chats/ChatsPage';
-import SchedulePage from './pages/Schedule/SchedulePage';
-import ProfilePage from './pages/Profile/ProfilePage';
 import LoginPage from './pages/Auth/LoginPage';
 import PrivateRoute from './components/common/PrivateRoute';
-import TeacherGroupsPage from './pages/Teacher/TeacherGroupsPage';
-import InventoryPage from './pages/Inventory/InventoryPage';
-import PlatformPage from './pages/Platform/PlatformPage';
 
 import './App.scss';
+
+const HomePage = lazy(() => import('./pages/Home/HomePage'));
+const CoursesPage = lazy(() => import('./pages/Courses/CoursesPage'));
+const ChatsPage = lazy(() => import('./pages/Chats/ChatsPage'));
+const SchedulePage = lazy(() => import('./pages/Schedule/SchedulePage'));
+const ProfilePage = lazy(() => import('./pages/Profile/ProfilePage'));
+const TeacherGroupsPage = lazy(() => import('./pages/Teacher/TeacherGroupsPage'));
+const InventoryPage = lazy(() => import('./pages/Inventory/InventoryPage'));
+const PlatformPage = lazy(() => import('./pages/Platform/PlatformPage'));
+
+const PageLoader = () => (
+  <div
+    style={{
+      display: 'flex',
+      minHeight: '40vh',
+      alignItems: 'center',
+      justifyContent: 'center',
+      color: '#64748b',
+      fontSize: 15,
+    }}
+  >
+    Загрузка...
+  </div>
+);
 
 // Только логин публичный. Корень теперь редиректит.
 const PUBLIC_PATHS = ['/login'];
@@ -32,12 +48,15 @@ function App() {
   const { user, impersonation, isAuthenticated, loading } = useSelector((s) => s.auth);
 
   const isPublic = PUBLIC_PATHS.includes(location.pathname);
+  const authRefreshed = useRef(false);
 
+  // Профиль обновляем один раз в фоне. Если пользователь уже есть в кэше,
+  // интерфейс показывается сразу, а /me уточняет данные.
   useEffect(() => {
-    if (!isPublic && !user) {
-      dispatch(loadUser());
-    }
-  }, [dispatch, isPublic, user]);
+    if (isPublic || authRefreshed.current) return;
+    authRefreshed.current = true;
+    dispatch(loadUser());
+  }, [dispatch, isPublic]);
 
   useEffect(() => {
     if (user?.id && user?.role !== 'platform_admin') {
@@ -97,17 +116,19 @@ function App() {
   // 3) Платформенная админка
   if (isPlatform) {
     return (
-      <Routes>
-        <Route
-          path="/platform"
-          element={
-            <PrivateRoute role="platform_admin">
-              <PlatformPage />
-            </PrivateRoute>
-          }
-        />
-        <Route path="*" element={<Navigate to="/platform" replace />} />
-      </Routes>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          <Route
+            path="/platform"
+            element={
+              <PrivateRoute role="platform_admin">
+                <PlatformPage />
+              </PrivateRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/platform" replace />} />
+        </Routes>
+      </Suspense>
     );
   }
 
@@ -118,16 +139,18 @@ function App() {
     <div className={appClass}>
       <Header />
       <main className="app-main">
-        <Routes>
-          <Route path="/app" element={<PrivateRoute><HomePage /></PrivateRoute>} />
-          <Route path="/app/courses" element={<PrivateRoute><CoursesPage /></PrivateRoute>} />
-          <Route path="/app/chats/*" element={<PrivateRoute><ChatsPage /></PrivateRoute>} />
-          <Route path="/app/schedule" element={<PrivateRoute><SchedulePage /></PrivateRoute>} />
-          <Route path="/app/profile" element={<PrivateRoute><ProfilePage /></PrivateRoute>} />
-          <Route path="/app/teacher/groups" element={<PrivateRoute><TeacherGroupsPage /></PrivateRoute>} />
-          <Route path="/app/inventory" element={<PrivateRoute role="teacher"><InventoryPage /></PrivateRoute>} />
-          <Route path="*" element={<Navigate to={isAuthenticated ? "/app" : "/login"} replace />} />
-        </Routes>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/app" element={<PrivateRoute><HomePage /></PrivateRoute>} />
+            <Route path="/app/courses" element={<PrivateRoute><CoursesPage /></PrivateRoute>} />
+            <Route path="/app/chats/*" element={<PrivateRoute><ChatsPage /></PrivateRoute>} />
+            <Route path="/app/schedule" element={<PrivateRoute><SchedulePage /></PrivateRoute>} />
+            <Route path="/app/profile" element={<PrivateRoute><ProfilePage /></PrivateRoute>} />
+            <Route path="/app/teacher/groups" element={<PrivateRoute><TeacherGroupsPage /></PrivateRoute>} />
+            <Route path="/app/inventory" element={<PrivateRoute role="teacher"><InventoryPage /></PrivateRoute>} />
+            <Route path="*" element={<Navigate to={isAuthenticated ? "/app" : "/login"} replace />} />
+          </Routes>
+        </Suspense>
       </main>
       <BottomNav />
     </div>

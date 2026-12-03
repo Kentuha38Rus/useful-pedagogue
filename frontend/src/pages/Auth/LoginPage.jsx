@@ -6,7 +6,7 @@ import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import Card from '../../components/common/Card';
 import EyeIcon from '../../components/common/EyeIcon';
-import brandLogo from '../../assets/images/brand-logo.png';
+import brandLogo from '../../assets/images/brand-logo.webp';
 import styles from './Auth.module.scss';
 
 const LoginPage = () => {

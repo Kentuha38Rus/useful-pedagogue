@@ -47,13 +47,50 @@ export const logout = createAsyncThunk('auth/logout', async () => {
   return null;
 });
 
+const AUTH_CACHE_KEY = 'adminAuthCacheV1';
+
+const readCachedUser = () => {
+  try {
+    if (!localStorage.getItem('token')) return null;
+    const raw = localStorage.getItem(AUTH_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.user ? parsed.user : null;
+  } catch (_) {
+    return null;
+  }
+};
+
+const cacheUser = (user) => {
+  try {
+    if (!user) {
+      localStorage.removeItem(AUTH_CACHE_KEY);
+      return;
+    }
+    localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({ user }));
+  } catch (_) {
+    /* приватный режим — не критично */
+  }
+};
+
+const clearCachedUser = () => {
+  try {
+    localStorage.removeItem(AUTH_CACHE_KEY);
+  } catch (_) {
+    /* ignore */
+  }
+};
+
+const cachedUser = readCachedUser();
+
 const initialState = {
-  user: null,
-  isAuthenticated: false,
+  user: cachedUser,
+  isAuthenticated: !!cachedUser,
+  // Если пользователь есть в кэше — интерфейс показываем сразу.
   loading: false,
   loginLoading: false,
   error: null,
-  initialized: false,
+  initialized: !!cachedUser,
 };
 
 const authSlice = createSlice({
@@ -79,6 +116,7 @@ const authSlice = createSlice({
         state.isAuthenticated = true;
         state.user = action.payload;
         state.initialized = true;
+        cacheUser(action.payload);
       })
       .addCase(login.rejected, (state, action) => {
         state.loginLoading = false;
@@ -86,25 +124,28 @@ const authSlice = createSlice({
         state.initialized = true;
       })
       .addCase(loadUser.pending, (state) => {
-        state.loading = true;
+        if (!state.user) state.loading = true;
       })
       .addCase(loadUser.fulfilled, (state, action) => {
         state.loading = false;
         state.isAuthenticated = true;
         state.user = action.payload;
         state.initialized = true;
+        cacheUser(action.payload);
       })
       .addCase(loadUser.rejected, (state) => {
         state.loading = false;
         state.isAuthenticated = false;
         state.user = null;
         state.initialized = true;
+        clearCachedUser();
       })
       .addCase(logout.fulfilled, (state) => {
         state.isAuthenticated = false;
         state.user = null;
         state.loginLoading = false;
         state.initialized = true;
+        clearCachedUser();
       });
   },
 });

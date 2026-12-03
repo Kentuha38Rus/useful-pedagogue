@@ -17,11 +17,14 @@ export const startImpersonation = (tenant) => {
   if (!tenant?.id) throw new Error('tenant.id is required');
   localStorage.setItem(KEY_ID, tenant.id);
   localStorage.setItem(KEY_NAME, tenant.name || tenant.slug || '');
+  // Кэш профиля от другой роли/тенанта больше не актуален.
+  localStorage.removeItem('authCacheV1');
 };
 
 export const stopImpersonation = () => {
   localStorage.removeItem(KEY_ID);
   localStorage.removeItem(KEY_NAME);
+  localStorage.removeItem('authCacheV1');
 };
 
 export const getImpersonation = () => {

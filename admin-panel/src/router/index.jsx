@@ -1,21 +1,28 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 
 import LoginPage from '../pages/Login/LoginPage';
-import DashboardPage from '../pages/Dashboard/DashboardPage';
-import UsersPage from '../pages/Users/UsersPage';
-import GroupsPage from '../pages/Groups/GroupsPage';
-import BranchesPage from '../pages/Branches/BranchesPage';
-import InventoryPage from '../pages/Inventory/InventoryPage';
-import FinancePage from '../pages/Finance/FinancePage';
-import TrainingPage from '../pages/Training/TrainingPage';
-import CoursesPage from '../pages/Courses/CoursesPage';
-import PaymentsPage from '../pages/Payments/PaymentsPage';
-import SalaryPage from '../pages/Salary/SalaryPage';
-import ChatsPage from '../pages/Chats/ChatsPage';
-import SettingsPage from '../pages/Settings/SettingsPage';
 import AdminLayout from '../components/layout/AdminLayout';
+
+const DashboardPage = lazy(() => import('../pages/Dashboard/DashboardPage'));
+const UsersPage = lazy(() => import('../pages/Users/UsersPage'));
+const GroupsPage = lazy(() => import('../pages/Groups/GroupsPage'));
+const BranchesPage = lazy(() => import('../pages/Branches/BranchesPage'));
+const InventoryPage = lazy(() => import('../pages/Inventory/InventoryPage'));
+const FinancePage = lazy(() => import('../pages/Finance/FinancePage'));
+const TrainingPage = lazy(() => import('../pages/Training/TrainingPage'));
+const CoursesPage = lazy(() => import('../pages/Courses/CoursesPage'));
+const PaymentsPage = lazy(() => import('../pages/Payments/PaymentsPage'));
+const SalaryPage = lazy(() => import('../pages/Salary/SalaryPage'));
+const ChatsPage = lazy(() => import('../pages/Chats/ChatsPage'));
+const SettingsPage = lazy(() => import('../pages/Settings/SettingsPage'));
+
+const PageLoader = () => (
+  <div style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>
+    Загрузка...
+  </div>
+);
 
 const PrivateRoute = ({ children }) => {
   const { isAuthenticated, loading, initialized } = useSelector(
@@ -37,8 +44,9 @@ const PrivateRoute = ({ children }) => {
 
 const AppRouter = () => {
   return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
 
       <Route
         path="/"
@@ -184,7 +192,8 @@ const AppRouter = () => {
       />
 
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 };
 

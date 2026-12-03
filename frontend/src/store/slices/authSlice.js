@@ -96,17 +96,61 @@ const getStoredPushEnabled = () => {
   }
 };
 
+const AUTH_CACHE_KEY = 'authCacheV1';
+
+const readCachedUser = () => {
+  try {
+    if (!localStorage.getItem('token')) return null;
+    const raw = localStorage.getItem(AUTH_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.user ? parsed.user : null;
+  } catch (_) {
+    return null;
+  }
+};
+
+const cacheUser = (user) => {
+  try {
+    if (!user) {
+      localStorage.removeItem(AUTH_CACHE_KEY);
+      return;
+    }
+    localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({ user }));
+  } catch (_) {
+    /* приватный режим — не критично */
+  }
+};
+
+const clearCachedUser = () => {
+  try {
+    localStorage.removeItem(AUTH_CACHE_KEY);
+  } catch (_) {
+    /* ignore */
+  }
+};
+
+const cachedUser = readCachedUser();
+
 const initialState = {
-  user: null,
+  user: cachedUser,
   children: [],
   courses: [],
   settings: { pushEnabled: getStoredPushEnabled() },
-  isAuthenticated: false,
-  tenant: null,            
-  isPlatformAdmin: false,  
-  effectiveRole: null,     
-  impersonation: initialImpersonation, 
-  loading: true, // ИСПРАВЛЕНО: Начальное значение true, чтобы предотвратить мигание
+  isAuthenticated: !!cachedUser,
+  tenant: cachedUser?.tenantSlug
+    ? {
+        id: cachedUser.tenantId,
+        slug: cachedUser.tenantSlug,
+        name: cachedUser.tenantName,
+      }
+    : null,
+  isPlatformAdmin:
+    !!cachedUser?.isPlatformAdmin || cachedUser?.role === 'platform_admin',
+  effectiveRole: cachedUser?.effectiveRole || cachedUser?.role || null,
+  impersonation: initialImpersonation,
+  // Если пользователь есть в кэше — шапку и меню показываем сразу.
+  loading: !cachedUser,
   loginLoading: false,
   registerLoading: false,
   error: null,
@@ -160,6 +204,7 @@ const authSlice = createSlice({
     },
     setUser: (state, action) => {
       applyUserToState(state, action.payload);
+      cacheUser(action.payload);
     },
     refreshImpersonation: (state) => {
       state.impersonation = getImpersonation();
@@ -172,16 +217,18 @@ const authSlice = createSlice({
       state.isPlatformAdmin = false;
       state.effectiveRole = null;
       state.impersonation = null;
+      clearCachedUser();
     },
   },
   extraReducers: (builder) => {
     builder
       .addCase(loadUser.pending, (state) => {
-        state.loading = true;
+        if (!state.user) state.loading = true;
       })
       .addCase(loadUser.fulfilled, (state, action) => {
         state.loading = false;
         applyUserToState(state, action.payload);
+        cacheUser(action.payload);
       })
       .addCase(loadUser.rejected, (state) => {
         state.loading = false;
@@ -192,6 +239,7 @@ const authSlice = createSlice({
         state.isPlatformAdmin = false;
         state.effectiveRole = null;
         state.impersonation = null;
+        clearCachedUser();
       })
       .addCase(fetchChildren.fulfilled, (state, action) => {
         state.children = action.payload;
@@ -205,6 +253,7 @@ const authSlice = createSlice({
         // Без этого после входа остаётся глобальный экран «Загрузка...»
         state.loading = false;
         applyUserToState(state, action.payload);
+        cacheUser(action.payload);
       })
       .addCase(login.rejected, (state, action) => {
         state.loginLoading = false;
@@ -233,6 +282,7 @@ const authSlice = createSlice({
         state.loading = false;
         state.loginLoading = false;
         state.registerLoading = false;
+        clearCachedUser();
       })
       .addCase(fetchCourses.fulfilled, (state, action) => {
         state.courses = action.payload;
