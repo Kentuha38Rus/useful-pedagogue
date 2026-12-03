@@ -45,20 +45,22 @@
 /* ---------- Варианты ---------- */
 
 .primary {
-  background-color: $primary;
+  background: linear-gradient(135deg, lighten($primary, 7%), $primary);
   color: #fff;
+  box-shadow: 0 6px 16px rgba(44, 62, 80, 0.18);
 
   &:hover:not(:disabled) {
-    background-color: darken($primary, 10%);
+    filter: brightness(0.96);
   }
 }
 
 .secondary {
-  background-color: $secondary;
+  background: linear-gradient(135deg, lighten($secondary, 7%), $secondary);
   color: #fff;
+  box-shadow: 0 6px 16px rgba(79, 143, 201, 0.2);
 
   &:hover:not(:disabled) {
-    background-color: darken($secondary, 10%);
+    filter: brightness(0.96);
   }
 }
 

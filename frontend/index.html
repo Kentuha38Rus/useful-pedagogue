@@ -1,72 +1,18 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="brand/brand-favicon-32.png" />
-    <link rel="apple-touch-icon" href="brand/brand-apple-touch.png" />
+    <link rel="apple-touch-icon" href="brand/brand-apple-touch-full.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#2c3e50" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Личный кабинет | Juurnal</title>
-    <style>
-      #brand-splash {
-        position: fixed;
-        inset: 0;
-        z-index: 99999;
-        background: #ffffff;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 18px;
-        transition: opacity 0.35s ease;
-      }
-      #brand-splash.brand-splash--hide {
-        opacity: 0;
-        pointer-events: none;
-      }
-      .brand-splash__logo {
-        position: relative;
-        width: min(78vw, 360px);
-        aspect-ratio: 940 / 190;
-      }
-      .brand-splash__logo img {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-      }
-      .brand-splash__u {
-        transform-origin: 20.1% 7.9%;
-        animation: brand-swing 1.8s ease-in-out infinite;
-      }
-      .brand-splash__text {
-        font: 600 11px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        color: #64748b;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-      @keyframes brand-swing {
-        0%, 100% { transform: rotate(-4deg); }
-        50% { transform: rotate(4deg); }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .brand-splash__u { animation: none; }
-      }
-    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
   </head>
   <body>
-    <div id="brand-splash" aria-hidden="true">
-      <div class="brand-splash__logo">
-        <img src="brand/brand-logo-no-u.png" alt="" />
-        <img class="brand-splash__u" src="brand/brand-u-layer.png" alt="" />
-      </div>
-      <div class="brand-splash__text">Загрузка…</div>
-    </div>
     <div id="root"></div>
     <script type="module" src="/src/index.jsx"></script>
   </body>

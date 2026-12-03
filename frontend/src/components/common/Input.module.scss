@@ -18,10 +18,11 @@
   border-radius: $radius;
   background: #fff;
   font-size: $font-size-base;
-  transition: border 0.2s;
+  transition: border 0.2s, box-shadow 0.2s;
   &:focus {
     outline: none;
-    border-color: $primary;
+    border-color: $secondary;
+    box-shadow: 0 0 0 4px rgba(79, 143, 201, 0.14);
   }
   &.error {
     border-color: #c0392b;

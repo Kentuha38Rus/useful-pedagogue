@@ -4,14 +4,29 @@
   display: flex;
   align-items: center;
   padding: 4px 16px;
-  background: $primary;
-  color: #fff;
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: $text-primary;
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   height: 48px;
   z-index: 100;
+  border-bottom: 1px solid $border;
+  box-shadow: 0 6px 24px rgba(44, 62, 80, 0.06);
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: linear-gradient(90deg, $brand-light, $secondary);
+    opacity: 0.7;
+  }
 
   .logo {
     width: 132px;
@@ -29,8 +44,9 @@
 
   .title {
     font-size: 18px;
-    font-weight: 600;
+    font-weight: 700;
     flex: 1;
+    color: $text-primary;
     @media (max-width: $breakpoint-mobile) {
       font-size: 16px;
     }
@@ -44,21 +60,22 @@
     margin-right: 12px;
     padding: 4px 10px;
     font-size: 13px;
-    color: #fff;
+    color: $primary;
     text-decoration: none;
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    border-radius: 6px;
+    border: 1px solid $border;
+    border-radius: 8px;
     transition: background 0.15s;
+    background: #fff;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.15);
+      background: $brand-surface;
       text-decoration: none;
     }
   }
 
   .userName {
     font-size: $font-size-small;
-    opacity: 0.9;
+    color: $text-light;
     @media (max-width: $breakpoint-mobile) {
       display: none;
     }

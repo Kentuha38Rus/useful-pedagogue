@@ -10,9 +10,10 @@
   align-items: center;
   background: #fff;
   border-radius: 20px;
+  border: 1px solid $border;
   height: 64px;
   z-index: 100;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 10px 30px rgba(44, 62, 80, 0.12);
   overflow: hidden;
 
   @media (max-width: $breakpoint-mobile) {
@@ -59,27 +60,14 @@
 
   &.active {
     color: $primary;
+    background: $brand-surface;
+    border-radius: 14px;
+
     .icon {
       transform: scale(1.1);
     }
     .label {
-      font-weight: 600;
-    }
-    &::after {
-      content: '';
-      position: absolute;
-      bottom: 2px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 20px;
-      height: 3px;
-      background: $primary;
-      border-radius: 2px;
-      @media (max-width: $breakpoint-mobile) {
-        bottom: 0;
-        width: 16px;
-        height: 2px;
-      }
+      font-weight: 700;
     }
   }
 

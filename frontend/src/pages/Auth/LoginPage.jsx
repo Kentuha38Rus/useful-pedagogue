@@ -6,6 +6,7 @@ import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import Card from '../../components/common/Card';
 import EyeIcon from '../../components/common/EyeIcon';
+import brandLogo from '../../assets/images/brand-logo.png';
 import styles from './Auth.module.scss';
 
 const LoginPage = () => {
@@ -45,6 +46,16 @@ const LoginPage = () => {
   return (
     <div className={styles.authPage}>
       <Card className={styles.authCard}>
+        <img
+          src={brandLogo}
+          alt="Juurnal"
+          style={{
+            width: 180,
+            maxWidth: '100%',
+            display: 'block',
+            margin: '0 auto 18px',
+          }}
+        />
         <h2>Вход</h2>
         {tenantSlug && (
           <p className={styles.hint}>

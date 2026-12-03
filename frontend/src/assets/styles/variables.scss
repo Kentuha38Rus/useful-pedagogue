@@ -1,13 +1,15 @@
-// Цвета бренда
-$primary: #6B6B3D;
-$secondary: #A3B18A;
-$background: #F5F0E1;
-$text-primary: #333333;
-$text-light: #6B6B3D;
-$border: #D4CFC0;
+// Цвета бренда Juurnal: графит + голубой
+$primary: #2c3e50;
+$secondary: #4f8fc9;
+$background: #f4f7fb;
+$text-primary: #1f2937;
+$text-light: #64748b;
+$border: #dbe4ef;
+$brand-light: #a9c9ea;
+$brand-surface: #eaf3fb;
 
 // Шрифты
-$font-family: 'Segoe UI', 'Roboto', system-ui, sans-serif;
+$font-family: 'Inter', 'Segoe UI', 'Roboto', system-ui, sans-serif;
 $font-size-base: 18px;
 $font-size-large: 22px;
 $font-size-small: 14px;
@@ -28,7 +30,7 @@ $spacing-xl: 32px;
 
 // Радиусы
 $radius: 12px;
-$radius-lg: 20px;
+$radius-lg: 18px;
 
 // Брейкпоинты
 $breakpoint-mobile: 768px;
