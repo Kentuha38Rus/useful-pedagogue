@@ -46,7 +46,7 @@ const Header = () => {
   return (
     <>
       <header className={styles.header}>
-        <div className={styles.brandLogo} aria-label="Juurnal">
+        <div className={styles.brandLogo} data-brand-logo aria-label="Juurnal">
           <img src={turtleIcon} alt="Juurnal" />
           <img
             src={turtleIconU}

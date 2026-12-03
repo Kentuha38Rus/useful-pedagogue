@@ -6,10 +6,12 @@ import styles from './RunnerIcon.module.scss';
  * Координаты заданы в viewBox 64×64, поэтому конечности можно
  * вращать вокруг суставов независимо от размера иконки.
  */
-const RunnerIcon = ({ running = false }) => (
+const RunnerIcon = ({ running = false, sitting = false }) => (
   <svg
     viewBox="0 0 64 64"
-    className={`${styles.runner} ${running ? styles.running : ''}`}
+    className={`${styles.runner} ${running ? styles.running : ''} ${
+      sitting ? styles.sitting : ''
+    }`}
     aria-hidden="true"
     focusable="false"
   >

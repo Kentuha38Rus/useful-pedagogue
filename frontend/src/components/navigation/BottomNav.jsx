@@ -1,9 +1,63 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import PhosphorIcon from '../icons/PhosphorIcon';
 import RunnerIcon from '../icons/RunnerIcon';
+import ClimbingRunner from './ClimbingRunner';
 import styles from './BottomNav.module.scss';
+
+const buildClimbPoints = (start, end) => {
+  const viewportWidth = window.innerWidth;
+  const viewportHeight = window.innerHeight;
+  const viewportBottom = viewportHeight;
+
+  const candidates = [
+    ...document.querySelectorAll(
+      'main button, main h1, main h2, main [class*="calendar"], main [class*="lesson"], main [class*="card"]'
+    ),
+  ]
+    .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+    .filter(
+      ({ rect }) =>
+        rect.width > 45 &&
+        rect.height > 18 &&
+        rect.top > end.y + 24 &&
+        rect.bottom < start.y - 20 &&
+        rect.bottom > 0 &&
+        rect.top < viewportBottom
+    )
+    .sort((a, b) => b.rect.top - a.rect.top);
+
+  const selected = [];
+  let lastY = start.y;
+
+  for (const candidate of candidates) {
+    if (selected.length >= 3) break;
+    if (candidate.rect.top > lastY - 45) continue;
+
+    const x =
+      candidate.rect.left +
+      candidate.rect.width * (selected.length % 2 === 0 ? 0.7 : 0.3);
+    selected.push({
+      x: Math.min(viewportWidth - 28, Math.max(28, x)),
+      y: candidate.rect.top,
+    });
+    lastY = candidate.rect.top;
+  }
+
+  // Если подходящих элементов мало — дорисовываем зигзаг.
+  while (selected.length < 3) {
+    const step = selected.length + 1;
+    const progress = step / 4;
+    selected.push({
+      x: step % 2 === 0 ? viewportWidth * 0.72 : viewportWidth * 0.25,
+      y: start.y + (end.y - start.y) * progress,
+    });
+  }
+
+  selected.sort((a, b) => b.y - a.y);
+  return [start, ...selected, end];
+};
 
 const BottomNav = () => {
   const { user } = useSelector((state) => state.auth);
@@ -185,46 +239,112 @@ const BottomNav = () => {
     return () => cancelAnimationFrame(rafId);
   }, [targetIndex]);
 
-  return (
-    <nav className={styles.bottomNav}>
-      {navItems.map((item, index) => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          className={({ isActive }) =>
-            `${styles.link} ${isActive ? styles.active : ''} ${
-              index === coloredIndex ? styles.colored : ''
-            }`
-          }
-          end={item.end}
-        >
-          <span className={styles.icon}>
-            <PhosphorIcon name={item.icon} />
-          </span>
-          <span className={styles.label}>{item.label}</span>
-          {item.badge > 0 && <span className={styles.badge}>{item.badge}</span>}
-        </NavLink>
-      ))}
+  const isSchedule = location.pathname === '/app/schedule';
+  const [adventure, setAdventure] = useState(null);
 
-      <span
-        ref={runnerRef}
-        className={`${styles.runner} ${running ? styles.running : ''}`}
-        style={{ left: `${positionRef.current}%` }}
-        aria-hidden="true"
-      >
-        <span ref={motionRef} className={styles.runnerMotion}>
-          <span
-            className={`${styles.runnerDuck} ${
-              ducking ? styles.ducking : ''
-            }`}
+  const startAdventure = useCallback(() => {
+    const navRunner = runnerRef.current;
+    const logo = document.querySelector('[data-brand-logo]');
+    if (!navRunner || !logo) return;
+
+    const navRect = navRunner.getBoundingClientRect();
+    const logoRect = logo.getBoundingClientRect();
+    if (!navRect.width || !logoRect.width) return;
+
+    const start = {
+      x: navRect.left + navRect.width / 2,
+      y: navRect.bottom,
+    };
+    // Буква L — последняя в логотипе; садимся на её нижнюю перекладину.
+    const end = {
+      x: logoRect.left + logoRect.width * 0.965,
+      y: logoRect.top + logoRect.height * 0.84,
+    };
+
+    setAdventure({ points: buildClimbPoints(start, end) });
+  }, []);
+
+  useEffect(() => {
+    if (!isSchedule || adventure) return undefined;
+
+    let timer;
+    const resetIdleTimer = () => {
+      clearTimeout(timer);
+      timer = setTimeout(startAdventure, 10000);
+    };
+
+    resetIdleTimer();
+    const events = ['pointerdown', 'keydown', 'touchstart', 'scroll', 'wheel'];
+    events.forEach((event) =>
+      window.addEventListener(event, resetIdleTimer, { passive: true })
+    );
+
+    return () => {
+      clearTimeout(timer);
+      events.forEach((event) =>
+        window.removeEventListener(event, resetIdleTimer, { passive: true })
+      );
+    };
+  }, [isSchedule, adventure, startAdventure]);
+
+  useEffect(() => {
+    if (!isSchedule && adventure) setAdventure(null);
+  }, [isSchedule, adventure]);
+
+  return (
+    <>
+      <nav className={styles.bottomNav}>
+        {navItems.map((item, index) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            className={({ isActive }) =>
+              `${styles.link} ${isActive ? styles.active : ''} ${
+                index === coloredIndex ? styles.colored : ''
+              }`
+            }
+            end={item.end}
           >
-            <span className={styles.runnerBody}>
-              <RunnerIcon running={running} />
+            <span className={styles.icon}>
+              <PhosphorIcon name={item.icon} />
+            </span>
+            <span className={styles.label}>{item.label}</span>
+            {item.badge > 0 && (
+              <span className={styles.badge}>{item.badge}</span>
+            )}
+          </NavLink>
+        ))}
+
+        <span
+          ref={runnerRef}
+          className={`${styles.runner} ${running ? styles.running : ''}`}
+          style={{
+            left: `${positionRef.current}%`,
+            visibility: adventure ? 'hidden' : 'visible',
+          }}
+          aria-hidden="true"
+        >
+          <span ref={motionRef} className={styles.runnerMotion}>
+            <span
+              className={`${styles.runnerDuck} ${
+                ducking ? styles.ducking : ''
+              }`}
+            >
+              <span className={styles.runnerBody}>
+                <RunnerIcon running={running} />
+              </span>
             </span>
           </span>
         </span>
-      </span>
-    </nav>
+      </nav>
+
+      {adventure && (
+        <ClimbingRunner
+          points={adventure.points}
+          onDone={() => setAdventure(null)}
+        />
+      )}
+    </>
   );
 };
 

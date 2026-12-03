@@ -158,3 +158,47 @@
     animation: none;
   }
 }
+
+/* Поза «сидит на букве»: бёдра вперёд, голени свисают и болтаются. */
+.sitting .legFront {
+  transform: rotate(-84deg);
+}
+
+.sitting .legBack {
+  transform: rotate(-70deg);
+}
+
+.sitting .shinFront {
+  transform: rotate(84deg);
+  animation: dangle-front 1.15s ease-in-out infinite;
+}
+
+.sitting .shinBack {
+  transform: rotate(70deg);
+  animation: dangle-back 1.15s ease-in-out infinite;
+}
+
+.sitting .armFront {
+  transform: rotate(-14deg);
+}
+
+.sitting .armBack {
+  transform: rotate(14deg);
+}
+
+@keyframes dangle-front {
+  0%, 100% { transform: rotate(78deg); }
+  50% { transform: rotate(92deg); }
+}
+
+@keyframes dangle-back {
+  0%, 100% { transform: rotate(76deg); }
+  50% { transform: rotate(64deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sitting .shinFront,
+  .sitting .shinBack {
+    animation: none;
+  }
+}

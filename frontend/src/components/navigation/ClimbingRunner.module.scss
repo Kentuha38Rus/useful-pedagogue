@@ -1,0 +1,41 @@
+.climber {
+  position: fixed;
+  z-index: 250;
+  width: 30px;
+  height: 30px;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  color: #2c3e50;
+  --icon-accent: #a9c9ea;
+  filter: drop-shadow(0 2px 3px rgba(44, 62, 80, 0.28));
+  transition: left 0.48s ease-in-out, top 0.48s ease-in-out;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  @media (max-width: 768px) {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+.falling {
+  transition:
+    left 0.55s cubic-bezier(0.45, 0, 0.9, 0.6),
+    top 0.55s cubic-bezier(0.45, 0, 0.9, 0.6);
+  transform: translate(-50%, -100%) rotate(165deg);
+}
+
+.sitting {
+  transition: left 0.3s ease, top 0.3s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .climber,
+  .falling {
+    transition: none;
+  }
+}
