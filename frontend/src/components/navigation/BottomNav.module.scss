@@ -35,6 +35,7 @@
   font-size: $font-size-small;
   text-decoration: none;
   position: relative;
+  z-index: 2;
   padding: 8px 12px;
   flex: 1;
   min-width: 0;
@@ -142,19 +143,26 @@
 /* Человечек живёт в меню постоянно и перебегает к активной иконке */
 .runner {
   position: absolute;
-  bottom: calc(100% - 10px);
+  top: 6px;
   width: 30px;
   height: 30px;
   transform: translateX(-50%);
   color: $primary;
   --icon-accent: #a9c9ea;
   pointer-events: none;
-  z-index: 5;
+  z-index: 1;
   filter: drop-shadow(0 2px 2px rgba(44, 62, 80, 0.25));
 
   @media (max-width: $breakpoint-mobile) {
+    top: 4px;
     width: 28px;
     height: 28px;
+  }
+
+  @media (max-width: 400px) {
+    top: 2px;
+    width: 26px;
+    height: 26px;
   }
 }
 
@@ -164,6 +172,18 @@
   height: 100%;
   transform-origin: 50% 100%;
   will-change: transform;
+}
+
+.runnerDuck {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+  transition: transform 0.12s ease;
+}
+
+.ducking {
+  transform: translateY(8px) scaleY(0.68) rotate(-12deg);
 }
 
 .runnerBody {

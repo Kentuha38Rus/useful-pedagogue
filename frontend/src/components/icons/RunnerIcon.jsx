@@ -13,11 +13,11 @@ const RunnerIcon = ({ running = false }) => (
     aria-hidden="true"
     focusable="false"
   >
-    {/* Дальняя рука */}
+    {/* Дальняя рука — слева от корпуса */}
     <g className={styles.armBack}>
-      <line className={styles.limb} x1="37" y1="20" x2="34" y2="28" />
+      <line className={styles.limb} x1="37" y1="20" x2="27" y2="28" />
       <g className={styles.forearmBack}>
-        <line className={styles.limb} x1="34" y1="28" x2="32" y2="35" />
+        <line className={styles.limb} x1="27" y1="28" x2="23" y2="34" />
       </g>
     </g>
 
@@ -43,11 +43,11 @@ const RunnerIcon = ({ running = false }) => (
       </g>
     </g>
 
-    {/* Ближняя рука */}
+    {/* Ближняя рука — справа от корпуса */}
     <g className={styles.armFront}>
-      <line className={styles.limb} x1="37" y1="20" x2="40" y2="28" />
+      <line className={styles.limb} x1="37" y1="20" x2="44" y2="27" />
       <g className={styles.forearmFront}>
-        <line className={styles.limb} x1="40" y1="28" x2="41" y2="35" />
+        <line className={styles.limb} x1="44" y1="27" x2="48" y2="33" />
       </g>
     </g>
   </svg>

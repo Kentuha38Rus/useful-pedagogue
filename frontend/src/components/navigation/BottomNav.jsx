@@ -43,25 +43,40 @@ const BottomNav = () => {
 
   const [coloredIndex, setColoredIndex] = useState(targetIndex);
   const [running, setRunning] = useState(false);
+  const [ducking, setDucking] = useState(false);
   const runnerRef = useRef(null);
   const motionRef = useRef(null);
-  const positionRef = useRef(centerOf(targetIndex));
+  const initialSide = targetIndex === navItems.length - 1 ? -1 : 1;
+  const positionRef = useRef(centerOf(targetIndex) + initialSide * 7);
   const velocityRef = useRef(0);
   const phaseRef = useRef(0);
   const facingRef = useRef(1);
+  const sideRef = useRef(initialSide);
+  const duckingRef = useRef(false);
 
   useEffect(() => {
-    const target = centerOf(targetIndex);
+    const center = centerOf(targetIndex);
+    let side = center >= positionRef.current ? 1 : -1;
+
+    // У крайних иконок человечек стоит с внутренней стороны меню.
+    if (targetIndex === 0) side = 1;
+    else if (targetIndex === navItems.length - 1) side = -1;
+    sideRef.current = side;
+
+    const target = center + side * 7;
     const distance = target - positionRef.current;
 
-    // Если человечек уже стоит на месте — просто фиксируем цвет.
+    // Если человечек уже стоит рядом — просто фиксируем цвет.
     if (Math.abs(distance) < 0.05) {
       setColoredIndex(targetIndex);
       setRunning(false);
+      setDucking(false);
       return undefined;
     }
 
     setColoredIndex(null);
+    setDucking(false);
+    duckingRef.current = false;
 
     const reduceMotion = window.matchMedia?.(
       '(prefers-reduced-motion: reduce)'
@@ -70,6 +85,8 @@ const BottomNav = () => {
       facingRef.current = distance > 0 ? 1 : -1;
       positionRef.current = target;
       velocityRef.current = 0;
+      duckingRef.current = false;
+      setDucking(false);
       if (runnerRef.current) {
         runnerRef.current.style.left = `${target}%`;
         runnerRef.current.style.transform = `translateX(-50%) scaleX(${facingRef.current})`;
@@ -92,7 +109,8 @@ const BottomNav = () => {
       const dt = Math.min((now - lastTime) / 1000, 0.032);
       lastTime = now;
 
-      const currentTarget = centerOf(targetIndex);
+      const currentTarget =
+        centerOf(targetIndex) + sideRef.current * 7;
       const dx = currentTarget - positionRef.current;
 
       // Физика пружины с демпфером: разгон, инерция и мягкое торможение.
@@ -126,6 +144,19 @@ const BottomNav = () => {
         motionRef.current.style.transform = `translateY(${-bob}px) rotate(${lean}deg)`;
       }
 
+      // Под иконками человечек проходит «подкатом»: пригибается
+      // и проскальзывает под ними.
+      const nearestIcon = Math.min(
+        ...navItems.map((_, index) =>
+          Math.abs(positionRef.current - centerOf(index))
+        )
+      );
+      const shouldDuck = nearestIcon < 3.6;
+      if (shouldDuck !== duckingRef.current) {
+        duckingRef.current = shouldDuck;
+        setDucking(shouldDuck);
+      }
+
       const arrived =
         Math.abs(currentTarget - positionRef.current) < 0.05 &&
         Math.abs(velocityRef.current) < 0.5;
@@ -133,6 +164,8 @@ const BottomNav = () => {
       if (arrived) {
         positionRef.current = currentTarget;
         velocityRef.current = 0;
+        duckingRef.current = false;
+        setDucking(false);
         if (runnerRef.current) {
           runnerRef.current.style.left = `${currentTarget}%`;
           runnerRef.current.style.transform = `translateX(-50%) scaleX(${facingRef.current})`;
@@ -180,8 +213,14 @@ const BottomNav = () => {
         aria-hidden="true"
       >
         <span ref={motionRef} className={styles.runnerMotion}>
-          <span className={styles.runnerBody}>
-            <RunnerIcon running={running} />
+          <span
+            className={`${styles.runnerDuck} ${
+              ducking ? styles.ducking : ''
+            }`}
+          >
+            <span className={styles.runnerBody}>
+              <RunnerIcon running={running} />
+            </span>
           </span>
         </span>
       </span>
