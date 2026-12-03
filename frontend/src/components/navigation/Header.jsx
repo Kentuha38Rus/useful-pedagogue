@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import styles from './Header.module.scss';
-import turtleIcon from '../../assets/images/brand-logo.png';
+import turtleIcon from '../../assets/images/brand-logo-no-u.png';
+import turtleIconU from '../../assets/images/brand-u-layer.png';
 import {
   getImpersonation,
   stopImpersonation,
@@ -37,14 +38,29 @@ const Header = () => {
   } else if (isPlatformAdmin) {
     brandTitle = 'Платформа';
   } else {
-    brandTitle = tenant?.name || 'Полезный педагог';
+    brandTitle = tenant?.name || 'Juurnal';
   }
+
+  const tenantLabel = isPlatformAdmin && !inImpersonation ? 'Juurnal' : 'Центр';
 
   return (
     <>
       <header className={styles.header}>
-        <img src={turtleIcon} alt="Логотип" className={styles.logo} />
-        <span className={styles.title}>{brandTitle}</span>
+        <div className={styles.brandLogo} aria-label="Juurnal">
+          <img src={turtleIcon} alt="Juurnal" />
+          <img
+            src={turtleIconU}
+            alt=""
+            aria-hidden="true"
+            className={styles.brandLogoU}
+          />
+        </div>
+        <div className={styles.tenant}>
+          <span className={styles.tenantLabel}>{tenantLabel}</span>
+          <span className={styles.tenantName} title={brandTitle}>
+            {brandTitle}
+          </span>
+        </div>
         {isPlatformAdmin && !inImpersonation && (
           <Link to="/platform" className={styles.platformLink}>
             Панель

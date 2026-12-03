@@ -15,23 +15,27 @@
 .app-main {
   flex: 1;
   min-height: 0;
-  padding-top: 48px;      /* Header */
+  padding-top: 52px;      /* Header */
   padding-bottom: 96px;   /* BottomNav (64) + отступ (16) + зазор (16) */
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 
   @media (max-width: $breakpoint-mobile) {
-    padding-top: 48px;
+    padding-top: 64px;
     padding-bottom: 90px; /* BottomNav (58) + отступ (14) + зазор (18) */
   }
 }
 
 @media (max-width: $breakpoint-small-mobile) {
   .app-main {
-    padding-top: 48px;
+    padding-top: 64px;
     padding-bottom: 86px; /* BottomNav (52) + отступ (14) + зазор (20) */
   }
 }
 .app--impersonation .app-main {
-  padding-top: calc(48px + 36px); // Header + плашка имперсонации
+  padding-top: calc(52px + 36px); // Header + плашка имперсонации
+
+  @media (max-width: $breakpoint-mobile) {
+    padding-top: calc(64px + 36px);
+  }
 }

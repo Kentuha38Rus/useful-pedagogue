@@ -186,13 +186,19 @@ const ChatWindow = () => {
         flexDirection: 'column',
         background: '#f8fafc',
         minWidth: 0,
+        minHeight: 0,
+        height: '100%',
+        overflow: 'hidden',
         boxShadow: specialGlow,
       }}
     >
       <div
         style={{
           flex: 1,
+          minHeight: 0,
           overflowY: 'auto',
+          WebkitOverflowScrolling: 'touch',
+          overscrollBehavior: 'contain',
           padding: 16,
           display: 'flex',
           flexDirection: 'column',
