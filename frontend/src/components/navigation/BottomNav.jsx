@@ -38,33 +38,129 @@ const BottomNav = () => {
   );
   const targetIndex = activeIndex >= 0 ? activeIndex : 0;
 
-  // Человечек живёт в меню постоянно. При смене раздела он перебегает
-  // к новой иконке и остаётся стоять над ней.
-  const [runnerIndex, setRunnerIndex] = useState(targetIndex);
+  const centerOf = (index) => ((index + 0.5) / navItems.length) * 100;
+
+  const [coloredIndex, setColoredIndex] = useState(targetIndex);
   const [running, setRunning] = useState(false);
-  const previousTarget = useRef(targetIndex);
+  const runnerRef = useRef(null);
+  const motionRef = useRef(null);
+  const positionRef = useRef(centerOf(targetIndex));
+  const velocityRef = useRef(0);
+  const phaseRef = useRef(0);
+  const facingRef = useRef(1);
 
   useEffect(() => {
-    if (previousTarget.current === targetIndex) return undefined;
+    const target = centerOf(targetIndex);
+    const distance = target - positionRef.current;
 
-    previousTarget.current = targetIndex;
-    setRunnerIndex(targetIndex);
+    // Если человечек уже стоит на месте — просто фиксируем цвет.
+    if (Math.abs(distance) < 0.05) {
+      setColoredIndex(targetIndex);
+      setRunning(false);
+      return undefined;
+    }
+
+    setColoredIndex(null);
+
+    const reduceMotion = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    if (reduceMotion) {
+      facingRef.current = distance > 0 ? 1 : -1;
+      positionRef.current = target;
+      velocityRef.current = 0;
+      if (runnerRef.current) {
+        runnerRef.current.style.left = `${target}%`;
+        runnerRef.current.style.transform = `translateX(-50%) scaleX(${facingRef.current})`;
+      }
+      setColoredIndex(targetIndex);
+      setRunning(false);
+      return undefined;
+    }
+
     setRunning(true);
 
-    const timer = setTimeout(() => setRunning(false), 650);
-    return () => clearTimeout(timer);
-  }, [targetIndex]);
+    const stiffness = 110; // жёсткость «пружины» к цели
+    const damping = 21; // демпфер: гасит колебания
+    const maxSpeed = 140; // %/с
+    const maxAccel = 2200; // %/с²
+    let lastTime = performance.now();
+    let rafId = 0;
 
-  const centerOf = (index) => ((index + 0.5) / navItems.length) * 100;
+    const tick = (now) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.032);
+      lastTime = now;
+
+      const currentTarget = centerOf(targetIndex);
+      const dx = currentTarget - positionRef.current;
+
+      // Физика пружины с демпфером: разгон, инерция и мягкое торможение.
+      const springForce = stiffness * dx - damping * velocityRef.current;
+      const accel = Math.max(
+        -maxAccel,
+        Math.min(maxAccel, springForce)
+      );
+      velocityRef.current = Math.max(
+        -maxSpeed,
+        Math.min(maxSpeed, velocityRef.current + accel * dt)
+      );
+      positionRef.current += velocityRef.current * dt;
+
+      // Шаг: чем быстрее бег, тем чаще покачивание.
+      phaseRef.current += (Math.abs(velocityRef.current) * dt) / 8;
+      const bob = Math.abs(Math.sin(phaseRef.current * Math.PI)) * 3.2;
+      const lean = Math.max(
+        -9,
+        Math.min(9, (velocityRef.current / maxSpeed) * 9)
+      );
+
+      if (runnerRef.current) {
+        if (Math.abs(velocityRef.current) > 0.1) {
+          facingRef.current = velocityRef.current < 0 ? -1 : 1;
+        }
+        runnerRef.current.style.left = `${positionRef.current}%`;
+        runnerRef.current.style.transform = `translateX(-50%) scaleX(${facingRef.current})`;
+      }
+      if (motionRef.current) {
+        motionRef.current.style.transform = `translateY(${-bob}px) rotate(${lean}deg)`;
+      }
+
+      const arrived =
+        Math.abs(currentTarget - positionRef.current) < 0.05 &&
+        Math.abs(velocityRef.current) < 0.5;
+
+      if (arrived) {
+        positionRef.current = currentTarget;
+        velocityRef.current = 0;
+        if (runnerRef.current) {
+          runnerRef.current.style.left = `${currentTarget}%`;
+          runnerRef.current.style.transform = `translateX(-50%) scaleX(${facingRef.current})`;
+        }
+        if (motionRef.current) {
+          motionRef.current.style.transform = 'translateY(0) rotate(0deg)';
+        }
+        setRunning(false);
+        setColoredIndex(targetIndex);
+        return;
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [targetIndex]);
 
   return (
     <nav className={styles.bottomNav}>
-      {navItems.map((item) => (
+      {navItems.map((item, index) => (
         <NavLink
           key={item.to}
           to={item.to}
           className={({ isActive }) =>
-            `${styles.link} ${isActive ? styles.active : ''}`
+            `${styles.link} ${isActive ? styles.active : ''} ${
+              index === coloredIndex ? styles.colored : ''
+            }`
           }
           end={item.end}
         >
@@ -77,12 +173,15 @@ const BottomNav = () => {
       ))}
 
       <span
+        ref={runnerRef}
         className={`${styles.runner} ${running ? styles.running : ''}`}
-        style={{ left: `${centerOf(runnerIndex)}%` }}
+        style={{ left: `${positionRef.current}%` }}
         aria-hidden="true"
       >
-        <span className={styles.runnerBody}>
-          <PhosphorIcon name="personSimpleRun" />
+        <span ref={motionRef} className={styles.runnerMotion}>
+          <span className={styles.runnerBody}>
+            <PhosphorIcon name="personSimpleRun" />
+          </span>
         </span>
       </span>
     </nav>

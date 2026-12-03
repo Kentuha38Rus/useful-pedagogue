@@ -87,3 +87,6 @@ Structure.txt
 .tools/
 build-twa/
 build-twa/*.log
+
+# ---- Локальный профиль Chrome для тестов ----
+.chrome-test/
