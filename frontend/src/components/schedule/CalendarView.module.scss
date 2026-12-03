@@ -5,7 +5,8 @@
   border-radius: $radius-lg;
   padding: $spacing-md;
   margin-bottom: $spacing-md;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  border: 1px solid $border;
+  box-shadow: 0 8px 24px rgba(44, 62, 80, 0.07);
 }
 
 .header {
@@ -72,7 +73,7 @@
   padding: 0;
   border: 1px solid transparent;
   border-radius: 10px;
-  background: #faf8f2;
+  background: $brand-surface;
   font: inherit;
   font-size: $font-size-small;
   color: $text-primary;
@@ -88,7 +89,7 @@
 }
 
 .marked {
-  background: #e7ecd9;
+  background: $brand-light;
   border-color: $secondary;
   font-weight: 700;
   color: $primary;
@@ -96,7 +97,7 @@
 }
 
 .today {
-  border-color: $primary;
+  border-color: $secondary;
 }
 
 .selected {

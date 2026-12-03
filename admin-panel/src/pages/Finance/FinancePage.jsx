@@ -1032,7 +1032,10 @@ const FinancePage = () => {
   const generateSalary = async () => {
     if (!window.confirm(`Начислить зарплату за ${monthLabel(month)} как расход?`)) return;
     try {
-      const { data } = await api.post('/admin/finance/salary/generate', { period: month });
+      const { data } = await api.post('/admin/finance/salary/generate', {
+        period: month,
+        ...(branchId ? { branchId } : {}),
+      });
       setActionMessage(data.message || 'Зарплата начислена');
       loadBase();
       if (tab === 'transactions') loadTransactions();

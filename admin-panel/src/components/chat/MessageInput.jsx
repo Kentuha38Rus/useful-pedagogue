@@ -52,7 +52,7 @@ const MessageInput = ({ onSend }) => {
           padding: '10px 20px',
           border: 'none',
           borderRadius: 8,
-          background: text.trim() ? '#4A90E2' : '#cbd5e1',
+          background: text.trim() ? '#4f8fc9' : '#cbd5e1',
           color: '#fff',
           fontSize: 14,
           fontWeight: 600,

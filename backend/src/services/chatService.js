@@ -126,10 +126,11 @@ class ChatService {
       if (hiddenAt && !Number.isNaN(hiddenAt.getTime())) {
         unreadWhere.created_at = { [Op.gt]: hiddenAt };
       }
-      if (
-        chatId === `auto_${tenantId}` ||
-        String(chatId).startsWith('broadcast_')
-      ) {
+      if (chatId === `auto_${tenantId}`) {
+        // Автоуведомления создаются от имени администратора.
+        // Для админа это всё равно входящие уведомления, поэтому
+        // не исключаем их по sender_id — иначе счётчик всегда 0.
+      } else if (String(chatId).startsWith('broadcast_')) {
         unreadWhere.sender_id = { [Op.ne]: uid };
       } else if (unreadSenderId) {
         unreadWhere.sender_id = unreadSenderId;

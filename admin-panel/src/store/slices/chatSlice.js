@@ -116,6 +116,10 @@ const chatSlice = createSlice({
       const isOwn = String(message.sender_id) === String(myUserId);
       const isAuto = String(chatId).startsWith('auto_');
       const isBroadcast = String(chatId).startsWith('broadcast_');
+      // Автоуведомления приходят от имени админа, но для админа
+      // это всё равно непрочитанные входящие уведомления.
+      const countsAsUnread =
+        isAuto || (!isOwn && !isBroadcast);
 
       let dialog = state.dialogs.find((d) => d.chat_id === chatId);
       if (!dialog) {
@@ -129,12 +133,12 @@ const chatSlice = createSlice({
           last_message: message,
           // Новый входящий диалог тоже должен попасть в счётчик непрочитанных
           unread_count:
-            !isOwn && state.activeChatId !== chatId ? 1 : 0,
+            countsAsUnread && state.activeChatId !== chatId ? 1 : 0,
         };
         state.dialogs.unshift(dialog);
       } else {
         dialog.last_message = message;
-        if (!isOwn && state.activeChatId !== chatId) {
+        if (countsAsUnread && state.activeChatId !== chatId) {
           dialog.unread_count = (dialog.unread_count || 0) + 1;
         }
       }

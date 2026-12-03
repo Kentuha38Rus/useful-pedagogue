@@ -246,6 +246,13 @@ const ChatWindow = () => {
           }
 
           const isOwn = String(msg.sender_id) === String(myUserId);
+          const senderRole = msg.sender?.role || (isOwn ? myUserRole : null);
+          const roleBorder =
+            senderRole === 'parent'
+              ? '#a9c9ea'
+              : senderRole === 'teacher'
+              ? '#3f4a56'
+              : null;
           return (
             <div
               key={msg.id}
@@ -259,8 +266,12 @@ const ChatWindow = () => {
                   maxWidth: '70%',
                   padding: '8px 12px',
                   borderRadius: 12,
-                  background: isOwn ? '#4A90E2' : '#fff',
+                  background: isOwn ? '#4f8fc9' : '#fff',
                   color: isOwn ? '#fff' : '#0f172a',
+                  border: roleBorder
+                    ? `2px solid ${roleBorder}`
+                    : '2px solid transparent',
+                  boxSizing: 'border-box',
                   boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
                   wordBreak: 'break-word',
                   whiteSpace: 'pre-wrap',

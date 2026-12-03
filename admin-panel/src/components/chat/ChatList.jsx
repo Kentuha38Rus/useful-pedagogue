@@ -164,7 +164,7 @@ const ChatList = () => {
                   width: 40,
                   height: 40,
                   borderRadius: '50%',
-                  background: '#4A90E2',
+                  background: '#4f8fc9',
                   color: '#fff',
                   display: 'flex',
                   alignItems: 'center',

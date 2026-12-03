@@ -1184,9 +1184,20 @@ exports.generateSalary = async (req, res, next) => {
     const bounds = monthBounds(period);
     const report = await computeSalaryReport(tid, bounds.from, bounds.to);
 
+    const requestedBranchId = req.body?.branchId || null;
+    if (requestedBranchId) {
+      const branch = await Branch.findOne({
+        where: { id: requestedBranchId, tenantId: tid },
+      });
+      if (!branch) {
+        return res.status(400).json({ message: 'Филиал не найден' });
+      }
+    }
+
     const category = await getOrCreateCategory(tid, 'expense', 'Зарплата');
     let created = 0;
     let skipped = 0;
+    let updated = 0;
     let total = 0;
 
     for (const teacher of report.teachers) {
@@ -1202,13 +1213,21 @@ exports.generateSalary = async (req, res, next) => {
         },
       });
       if (existing) {
-        skipped += 1;
+        // Старые начисления могли быть созданы без филиала.
+        // Если сейчас филиал выбран — исправляем привязку.
+        if (requestedBranchId && !existing.branchId) {
+          existing.branchId = requestedBranchId;
+          await existing.save();
+          updated += 1;
+        } else {
+          skipped += 1;
+        }
         continue;
       }
 
       await FinanceTransaction.create({
         tenantId: tid,
-        branchId: null,
+        branchId: requestedBranchId,
         type: 'expense',
         categoryId: category.id,
         amount,
@@ -1229,8 +1248,9 @@ exports.generateSalary = async (req, res, next) => {
       period,
       created,
       skipped,
+      updated,
       total: toMoney(total),
-      message: `Начислено зарплат: ${created} (пропущено ${skipped}), сумма ${toMoney(total)} ₽`,
+      message: `Начислено зарплат: ${created} (пропущено ${skipped}, обновлено ${updated}), сумма ${toMoney(total)} ₽`,
     });
   } catch (error) {
     next(error);
