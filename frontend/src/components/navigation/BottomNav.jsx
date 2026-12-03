@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import PhosphorIcon from '../icons/PhosphorIcon';
@@ -8,7 +8,6 @@ const BottomNav = () => {
   const { user } = useSelector((state) => state.auth);
   const unreadTotal = useSelector((state) => state.chat.unreadTotal);
   const location = useLocation();
-  const [runner, setRunner] = useState(null);
 
   // Общее число непрочитанных сообщений (не диалогов)
   const chatBadge = unreadTotal > 99 ? '99+' : unreadTotal;
@@ -37,25 +36,33 @@ const BottomNav = () => {
       ? location.pathname === item.to
       : location.pathname.startsWith(item.to)
   );
+  const targetIndex = activeIndex >= 0 ? activeIndex : 0;
+
+  // Человечек живёт в меню постоянно. При смене раздела он перебегает
+  // к новой иконке и остаётся стоять над ней.
+  const [runnerIndex, setRunnerIndex] = useState(targetIndex);
+  const [running, setRunning] = useState(false);
+  const previousTarget = useRef(targetIndex);
+
+  useEffect(() => {
+    if (previousTarget.current === targetIndex) return undefined;
+
+    previousTarget.current = targetIndex;
+    setRunnerIndex(targetIndex);
+    setRunning(true);
+
+    const timer = setTimeout(() => setRunning(false), 650);
+    return () => clearTimeout(timer);
+  }, [targetIndex]);
 
   const centerOf = (index) => ((index + 0.5) / navItems.length) * 100;
 
-  const handleNavClick = (targetIndex) => {
-    const startIndex = activeIndex >= 0 ? activeIndex : 0;
-    setRunner({
-      key: `${Date.now()}-${targetIndex}`,
-      start: centerOf(startIndex),
-      end: centerOf(targetIndex),
-    });
-  };
-
   return (
     <nav className={styles.bottomNav}>
-      {navItems.map((item, index) => (
+      {navItems.map((item) => (
         <NavLink
           key={item.to}
           to={item.to}
-          onClick={() => handleNavClick(index)}
           className={({ isActive }) =>
             `${styles.link} ${isActive ? styles.active : ''}`
           }
@@ -69,20 +76,15 @@ const BottomNav = () => {
         </NavLink>
       ))}
 
-      {runner && (
-        <span
-          key={runner.key}
-          className={styles.runner}
-          style={{
-            '--runner-start': `${runner.start}%`,
-            '--runner-end': `${runner.end}%`,
-          }}
-          onAnimationEnd={() => setRunner(null)}
-          aria-hidden="true"
-        >
+      <span
+        className={`${styles.runner} ${running ? styles.running : ''}`}
+        style={{ left: `${centerOf(runnerIndex)}%` }}
+        aria-hidden="true"
+      >
+        <span className={styles.runnerBody}>
           <PhosphorIcon name="personSimpleRun" />
         </span>
-      )}
+      </span>
     </nav>
   );
 };

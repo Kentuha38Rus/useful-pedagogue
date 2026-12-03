@@ -14,7 +14,7 @@
   height: 64px;
   z-index: 100;
   box-shadow: 0 10px 30px rgba(44, 62, 80, 0.12);
-  overflow: hidden;
+  overflow: visible;
 
   @media (max-width: $breakpoint-mobile) {
     height: 58px;
@@ -37,6 +37,7 @@
   position: relative;
   padding: 8px 12px;
   flex: 1;
+  min-width: 0;
   min-height: 52px;
   transition: all 0.2s ease;
   -webkit-tap-highlight-color: transparent;
@@ -45,10 +46,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     color: inherit;
     font-size: 26px;
     line-height: 1;
-    transition: color 0.25s ease 0.28s, transform 0.2s ease;
+    transition: color 0.2s ease 0.42s, transform 0.2s ease;
     @media (max-width: $breakpoint-mobile) {
       font-size: 24px;
     }
@@ -60,8 +62,12 @@
   .label {
     font-size: 11px;
     margin-top: 2px;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: $text-light;
-    transition: color 0.25s ease 0.28s;
+    transition: color 0.2s ease 0.42s;
     @media (max-width: $breakpoint-small-mobile) {
       display: none;
     }
@@ -74,7 +80,7 @@
     .icon {
       color: $secondary;
       transform: scale(1.06);
-      animation: icon-tap 0.3s ease 0.28s;
+      animation: icon-tap 0.3s ease 0.42s;
     }
     .label {
       color: $secondary;
@@ -133,64 +139,69 @@
     }
   }
 }
-/* Человечек подбегает к нажатой иконке и «касается» её */
+/* Человечек живёт в меню постоянно и перебегает к активной иконке */
 .runner {
   position: absolute;
-  bottom: 5px;
-  left: var(--runner-start);
-  width: 22px;
-  height: 22px;
+  bottom: calc(100% - 8px);
+  width: 24px;
+  height: 24px;
+  transform: translateX(-50%);
+  transition: left 0.62s cubic-bezier(0.45, 0.05, 0.55, 0.95);
   color: $primary;
   --icon-accent: #a9c9ea;
   pointer-events: none;
   z-index: 5;
   filter: drop-shadow(0 2px 2px rgba(44, 62, 80, 0.25));
-  animation: runner-tap 0.55s ease-in-out forwards;
+
+  @media (max-width: $breakpoint-mobile) {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.runnerBody {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+  animation: runner-idle 2.8s ease-in-out infinite;
 
   svg {
     display: block;
     width: 100%;
     height: 100%;
   }
+}
 
-  @media (max-width: $breakpoint-mobile) {
-    bottom: 3px;
-    width: 20px;
-    height: 20px;
+.running .runnerBody {
+  animation: runner-step 0.18s ease-in-out infinite alternate;
+}
+
+@keyframes runner-idle {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-1px) rotate(-1deg);
   }
 }
 
-@keyframes runner-tap {
-  0% {
-    left: var(--runner-start);
-    opacity: 0;
-    transform: translate(-50%, 0) rotate(0deg);
+@keyframes runner-step {
+  from {
+    transform: translateY(0) rotate(-4deg);
   }
-  12% {
-    opacity: 1;
-  }
-  55% {
-    left: var(--runner-end);
-    transform: translate(-50%, -16px) rotate(6deg);
-  }
-  70% {
-    left: var(--runner-end);
-    transform: translate(-50%, 0) rotate(0deg);
-  }
-  84% {
-    left: var(--runner-end);
-    transform: translate(-50%, -7px) rotate(-4deg);
-  }
-  100% {
-    left: var(--runner-end);
-    opacity: 0;
-    transform: translate(-50%, 0) rotate(0deg);
+  to {
+    transform: translateY(-3px) rotate(5deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .runner {
-    display: none;
+    transition: none;
+  }
+  .runnerBody,
+  .running .runnerBody {
+    animation: none;
   }
 }
 
