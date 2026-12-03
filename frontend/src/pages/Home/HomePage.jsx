@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { fetchMySchedule } from '../../store/slices/scheduleSlice';
 import Card from '../../components/common/Card';
+import InstallApp from '../../components/profile/InstallApp';
 import styles from './HomePage.module.scss';
 
 const toLocalDateStr = (date) => {
@@ -53,6 +54,8 @@ const HomePage = () => {
             : 'На завтра занятий нет'}
         </p>
       </div>
+
+      <InstallApp />
 
       <section className={styles.section}>
         <h3>Быстрый доступ</h3>

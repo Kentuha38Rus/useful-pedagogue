@@ -80,3 +80,10 @@ register.json
 Подсказка/
 structure.txt
 Structure.txt
+# ---- Android TWA build artifacts ----
+.android-build/
+.android-user/
+.gradle-home/
+.tools/
+build-twa/
+build-twa/*.log

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ru.juurnal.app",
+      "sha256_cert_fingerprints": [
+        "45:69:C5:67:AB:39:A7:BC:09:CB:39:8C:7D:C4:CF:6B:50:67:F6:8C:39:4D:48:7D:49:27:15:68:CE:67:4A:CB"
+      ]
+    }
+  }
+]

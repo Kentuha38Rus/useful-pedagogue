@@ -11,7 +11,22 @@ cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST || []);
 
 const SW_SCOPE = self.registration.scope;
+const INDEX_URL = new URL('index.html', SW_SCOPE).href;
 const DEFAULT_ICON = new URL('brand/brand-icon-192.png', SW_SCOPE).href;
+
+// Явный fetch-обработчик: нужен браузерам для установки PWA
+// и даёт офлайн-фолбэк на главную страницу.
+self.addEventListener('fetch', (event) => {
+  if (event.request.mode !== 'navigate') return;
+
+  event.respondWith(
+    fetch(event.request).catch(async () => {
+      const cached = await caches.match(INDEX_URL);
+      if (cached) return cached;
+      return caches.match(SW_SCOPE).then((root) => root || Response.error());
+    })
+  );
+});
 
 self.addEventListener('push', (event) => {
   let data = {};
