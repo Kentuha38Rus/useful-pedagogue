@@ -1,0 +1,160 @@
+.runner {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.limb {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.torso {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5.2;
+  stroke-linecap: round;
+}
+
+.head {
+  fill: currentColor;
+}
+
+.shoe {
+  fill: none;
+  stroke: var(--icon-accent, #a9c9ea);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+/* Суставы: ноги вращаются вокруг бедра, голени — вокруг колена. */
+.legFront,
+.legBack {
+  transform-box: view-box;
+  transform-origin: 31px 36px;
+}
+
+.shinFront,
+.shinBack {
+  transform-box: view-box;
+}
+
+.shinFront {
+  transform-origin: 35px 46px;
+}
+
+.shinBack {
+  transform-origin: 27px 46px;
+}
+
+.armFront,
+.armBack {
+  transform-box: view-box;
+  transform-origin: 37px 20px;
+}
+
+.forearmFront,
+.forearmBack {
+  transform-box: view-box;
+}
+
+.forearmFront {
+  transform-origin: 40px 28px;
+}
+
+.forearmBack {
+  transform-origin: 34px 28px;
+}
+
+.running .legFront {
+  animation: thigh-front 0.36s ease-in-out infinite;
+}
+
+.running .shinFront {
+  animation: shin-front 0.36s ease-in-out infinite;
+}
+
+.running .legBack {
+  animation: thigh-back 0.36s ease-in-out infinite;
+}
+
+.running .shinBack {
+  animation: shin-back 0.36s ease-in-out infinite;
+}
+
+.running .armFront {
+  animation: arm-front 0.36s ease-in-out infinite;
+}
+
+.running .armBack {
+  animation: arm-back 0.36s ease-in-out infinite;
+}
+
+.running .forearmFront {
+  animation: forearm-front 0.36s ease-in-out infinite;
+}
+
+.running .forearmBack {
+  animation: forearm-back 0.36s ease-in-out infinite;
+}
+
+@keyframes thigh-front {
+  0%, 100% { transform: rotate(-34deg); }
+  50% { transform: rotate(34deg); }
+}
+
+@keyframes shin-front {
+  0%, 100% { transform: rotate(52deg); }
+  25% { transform: rotate(8deg); }
+  50% { transform: rotate(-5deg); }
+  75% { transform: rotate(28deg); }
+}
+
+@keyframes thigh-back {
+  0%, 100% { transform: rotate(34deg); }
+  50% { transform: rotate(-34deg); }
+}
+
+@keyframes shin-back {
+  0%, 100% { transform: rotate(-5deg); }
+  25% { transform: rotate(28deg); }
+  50% { transform: rotate(52deg); }
+  75% { transform: rotate(8deg); }
+}
+
+@keyframes arm-front {
+  0%, 100% { transform: rotate(32deg); }
+  50% { transform: rotate(-28deg); }
+}
+
+@keyframes arm-back {
+  0%, 100% { transform: rotate(-28deg); }
+  50% { transform: rotate(32deg); }
+}
+
+@keyframes forearm-front {
+  0%, 100% { transform: rotate(-28deg); }
+  50% { transform: rotate(-62deg); }
+}
+
+@keyframes forearm-back {
+  0%, 100% { transform: rotate(62deg); }
+  50% { transform: rotate(28deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .running .legFront,
+  .running .legBack,
+  .running .shinFront,
+  .running .shinBack,
+  .running .armFront,
+  .running .armBack,
+  .running .forearmFront,
+  .running .forearmBack {
+    animation: none;
+  }
+}

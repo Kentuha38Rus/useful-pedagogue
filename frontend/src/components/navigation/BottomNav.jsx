@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import PhosphorIcon from '../icons/PhosphorIcon';
+import RunnerIcon from '../icons/RunnerIcon';
 import styles from './BottomNav.module.scss';
 
 const BottomNav = () => {
@@ -180,7 +181,7 @@ const BottomNav = () => {
       >
         <span ref={motionRef} className={styles.runnerMotion}>
           <span className={styles.runnerBody}>
-            <PhosphorIcon name="personSimpleRun" />
+            <RunnerIcon running={running} />
           </span>
         </span>
       </span>
