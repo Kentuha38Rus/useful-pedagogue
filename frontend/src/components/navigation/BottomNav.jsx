@@ -258,7 +258,7 @@ const BottomNav = () => {
     // Буква L — последняя в логотипе; садимся на её нижнюю перекладину.
     const end = {
       x: logoRect.left + logoRect.width * 0.965,
-      y: logoRect.top + logoRect.height * 0.84,
+      y: logoRect.top + logoRect.height * 0.84 + 8,
     };
 
     setAdventure({ points: buildClimbPoints(start, end) });

@@ -159,13 +159,32 @@
   }
 }
 
+/* Прыжок: колени поджаты, руки помогают оттолкнуться. */
+.jumping .legFront,
+.jumping .legBack {
+  transform: rotate(-48deg);
+}
+
+.jumping .shinFront,
+.jumping .shinBack {
+  transform: rotate(68deg);
+}
+
+.jumping .armFront {
+  transform: rotate(-38deg);
+}
+
+.jumping .armBack {
+  transform: rotate(38deg);
+}
+
 /* Поза «сидит на букве»: бёдра вперёд, голени свисают и болтаются. */
 .sitting .legFront {
-  transform: rotate(-84deg);
+  transform: translateX(2px) rotate(-84deg);
 }
 
 .sitting .legBack {
-  transform: rotate(-70deg);
+  transform: translateX(-3px) rotate(-70deg);
 }
 
 .sitting .shinFront {

@@ -3,32 +3,84 @@ import RunnerIcon from '../icons/RunnerIcon';
 import styles from './ClimbingRunner.module.scss';
 
 /**
- * Путешествие человечка по странице расписания:
- * поднимается по элементам, садится на букву L и болтает ногами.
- * Любой клик роняет его обратно в меню.
+ * Четыре прыжка по элементам страницы:
+ * приседание → прыжок по дуге → приземление.
+ * В конце человечек садится на букву L и болтает ногами.
  */
 const ClimbingRunner = ({ points, onDone }) => {
-  const [index, setIndex] = useState(0);
-  const [phase, setPhase] = useState('climbing');
+  const [jumpIndex, setJumpIndex] = useState(0);
+  const [phase, setPhase] = useState('crouch');
   const [position, setPosition] = useState(points[0]);
   const fallTimer = useRef(null);
 
   useEffect(() => {
-    if (phase !== 'climbing') return undefined;
+    if (phase === 'falling' || phase === 'sitting') return undefined;
 
-    if (index >= points.length - 1) {
-      const settle = setTimeout(() => setPhase('sitting'), 420);
-      return () => clearTimeout(settle);
+    if (phase === 'crouch') {
+      const timer = setTimeout(() => setPhase('air'), 150);
+      return () => clearTimeout(timer);
     }
 
-    const step = setTimeout(() => {
-      const next = index + 1;
-      setIndex(next);
-      setPosition(points[next]);
-    }, 520);
+    if (phase === 'landing') {
+      const timer = setTimeout(() => {
+        if (jumpIndex >= points.length - 2) {
+          setPhase('sitting');
+        } else {
+          setJumpIndex((value) => value + 1);
+          setPhase('crouch');
+        }
+      }, 120);
+      return () => clearTimeout(timer);
+    }
 
-    return () => clearTimeout(step);
-  }, [index, phase, points]);
+    if (phase === 'air') {
+      const from = points[jumpIndex];
+      const to = points[jumpIndex + 1];
+      if (!from || !to) {
+        setPhase('sitting');
+        return undefined;
+      }
+
+      const duration = 480;
+      const arcHeight = Math.min(
+        100,
+        Math.max(38, Math.abs(to.y - from.y) * 0.32)
+      );
+      let rafId = 0;
+      let startedAt = 0;
+
+      const tick = (now) => {
+        if (!startedAt) startedAt = now;
+        const progress = Math.min(1, (now - startedAt) / duration);
+        // Плавный разгон и торможение по горизонтали.
+        const eased =
+          progress < 0.5
+            ? 2 * progress * progress
+            : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+
+        const x = from.x + (to.x - from.x) * eased;
+        // Полёт по параболе: вверх и обратно вниз.
+        const y =
+          from.y +
+          (to.y - from.y) * eased -
+          Math.sin(Math.PI * progress) * arcHeight;
+
+        setPosition({ x, y });
+
+        if (progress < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          setPosition(to);
+          setPhase('landing');
+        }
+      };
+
+      rafId = requestAnimationFrame(tick);
+      return () => cancelAnimationFrame(rafId);
+    }
+
+    return undefined;
+  }, [phase, jumpIndex, points]);
 
   useEffect(() => {
     const handlePointerDown = () => {
@@ -41,7 +93,6 @@ const ClimbingRunner = ({ points, onDone }) => {
       }, 680);
     };
 
-    // capture: ловим клик раньше кнопок и ссылок
     window.addEventListener('pointerdown', handlePointerDown, true);
     window.addEventListener('touchstart', handlePointerDown, {
       capture: true,
@@ -65,14 +116,18 @@ const ClimbingRunner = ({ points, onDone }) => {
     <div
       className={`${styles.climber} ${
         phase === 'falling' ? styles.falling : ''
-      } ${phase === 'sitting' ? styles.sitting : ''}`}
+      }`}
       style={{ left: `${position.x}px`, top: `${position.y}px` }}
       aria-hidden="true"
     >
-      <RunnerIcon
-        running={phase === 'climbing'}
-        sitting={phase === 'sitting'}
-      />
+      <span className={`${styles.jumper} ${styles[phase] || ''}`}>
+        <RunnerIcon
+          jumping={
+            phase === 'crouch' || phase === 'air' || phase === 'landing'
+          }
+          sitting={phase === 'sitting'}
+        />
+      </span>
     </div>
   );
 };
