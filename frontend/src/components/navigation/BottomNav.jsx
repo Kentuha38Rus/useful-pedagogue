@@ -71,7 +71,7 @@ const BottomNav = () => {
   if (user?.role === 'teacher') {
     navItems = [
       { to: '/app', label: 'Главная', icon: 'houseLine', end: true },
-      { to: '/app/teacher/groups', label: 'Группы', icon: 'personSimpleRun' },
+      { to: '/app/teacher/groups', label: 'Группы', icon: 'usersThree' },
       { to: '/app/chats', label: 'Чаты', icon: 'chat', badge: chatBadge },
       { to: '/app/inventory', label: 'Имущество', icon: 'bookBookmark' },
       { to: '/app/profile', label: 'Профиль', icon: 'user' },

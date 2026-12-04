@@ -138,7 +138,11 @@ function App() {
   return (
     <div className={appClass}>
       <Header />
-      <main className="app-main">
+      <main
+        className={`app-main${
+          location.pathname.startsWith('/app/chats') ? ' app-main--chat' : ''
+        }`}
+      >
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/app" element={<PrivateRoute><HomePage /></PrivateRoute>} />
