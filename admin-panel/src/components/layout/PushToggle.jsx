@@ -120,7 +120,7 @@ const PushToggle = () => {
             <PhosphorIcon name="bell" size={16} />
             Уведомления
           </div>
-          <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+          <div style={{ fontSize: 11, color: 'rgba(169, 201, 234, 0.75)', marginTop: 2 }}>
             {!checked
               ? 'Проверяем...'
               : enabled
@@ -153,7 +153,7 @@ const PushToggle = () => {
               left: 0,
               right: 0,
               bottom: 0,
-              backgroundColor: enabled ? '#4f8fc9' : '#cbd5e1',
+              backgroundColor: enabled ? '#A9C9EA' : '#64748b',
               borderRadius: 24,
               transition: '0.3s',
               opacity: busy || !supported ? 0.6 : 1,
@@ -183,7 +183,7 @@ const PushToggle = () => {
             marginTop: 8,
             fontSize: 11,
             lineHeight: 1.35,
-            color: '#b91c1c',
+            color: '#fecaca',
           }}
         >
           {error}

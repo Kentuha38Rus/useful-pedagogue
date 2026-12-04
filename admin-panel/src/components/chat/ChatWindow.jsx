@@ -298,9 +298,9 @@ const ChatWindow = () => {
           const senderRole = msg.sender?.role || (isOwn ? myUserRole : null);
           const roleBorder =
             senderRole === 'parent'
-              ? '#a9c9ea'
+              ? '#3F4A56'
               : senderRole === 'teacher'
-              ? '#3f4a56'
+              ? '#A9C9EA'
               : null;
           return (
             <div
@@ -322,7 +322,13 @@ const ChatWindow = () => {
                     ? `2px solid ${roleBorder}`
                     : '2px solid transparent',
                   boxSizing: 'border-box',
-                  boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                  boxShadow: roleBorder
+                    ? `0 0 0 1px ${roleBorder}, 0 0 18px ${
+                        senderRole === 'teacher'
+                          ? 'rgba(169, 201, 234, 0.65)'
+                          : 'rgba(63, 74, 86, 0.38)'
+                      }`
+                    : '0 1px 2px rgba(0,0,0,0.05)',
                   wordBreak: 'break-word',
                   whiteSpace: 'pre-wrap',
                 }}

@@ -1,7 +1,6 @@
-import React, { useId } from 'react';
+import React from 'react';
 
-// Phosphor duotone, встроенные локально. Основной контур залит
-// тёмно-графитовым градиентом, вторая часть — тот же градиент с прозрачностью.
+// Phosphor duotone, встроенные локально. Заливка по умолчанию — #3F4A56.
 const ICONS = {
   squaresFour: {
     secondary: "M112,56v48a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8h48A8,8,0,0,1,112,56Zm88-8H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V56A8,8,0,0,0,200,48Zm-96,96H56a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,104,144Zm96,0H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,200,144Z",
@@ -152,17 +151,14 @@ const ICONS = {
 const PhosphorIcon = ({
   name,
   size = '1em',
-  gradient = true,
+  color = '#3F4A56',
+  gradient = false,
   className,
   style,
   ...props
 }) => {
   const icon = ICONS[name];
-  const rawId = useId();
-  const gradientId = `graphite-${rawId.replace(/:/g, '')}`;
   if (!icon) return null;
-
-  const fill = gradient ? `url(#${gradientId})` : 'currentColor';
 
   return (
     <svg
@@ -170,25 +166,17 @@ const PhosphorIcon = ({
       viewBox="0 0 256 256"
       width={size}
       height={size}
-      fill={fill}
+      fill={color}
       className={className}
       style={style}
       aria-hidden="true"
       focusable="false"
       {...props}
     >
-      {gradient && (
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#1f2937" />
-            <stop offset="1" stopColor="#525b5f" />
-          </linearGradient>
-        </defs>
-      )}
       {icon.secondary && (
-        <path d={icon.secondary} fill={fill} opacity="0.22" />
+        <path d={icon.secondary} fill={color} opacity="0.22" />
       )}
-      <path d={icon.primary} fill={fill} />
+      <path d={icon.primary} fill={color} />
     </svg>
   );
 };

@@ -1238,7 +1238,7 @@ const InventoryPage = () => {
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Button variant="secondary" onClick={downloadXlsx}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><PhosphorIcon name="downloadSimple" size={17} /> Скачать .xlsx</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><PhosphorIcon name="downloadSimple" size={17} color="#A9C9EA" /> Скачать .xlsx</span>
           </Button>
           {tab === 'units' && (
             <Button onClick={() => setModal({ type: 'unit' })}>+ Приход оборудования</Button>
@@ -1357,7 +1357,7 @@ const InventoryPage = () => {
               variant="secondary"
               onClick={() => printWriteOffAct(lastAct.unit, lastAct.movement)}
             >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><PhosphorIcon name="printer" size={17} /> Напечатать акт</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><PhosphorIcon name="printer" size={17} color="#A9C9EA" /> Напечатать акт</span>
             </Button>
             <Button variant="secondary" onClick={() => setLastAct(null)}>
               Скрыть

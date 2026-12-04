@@ -69,7 +69,7 @@ const AdminLayout = ({ children }) => {
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen(true)}
         >
-          <PhosphorIcon name="list" size={22} />
+          <PhosphorIcon name="list" size={22} color="#A9C9EA" />
         </button>
         <div className="mobile-bar__title">{getTitle(location.pathname)}</div>
       </header>

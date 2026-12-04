@@ -37,9 +37,9 @@ const Sidebar = ({ isOpen = false, onNavigate }) => {
     <div
       className={`admin-sidebar${isOpen ? ' is-open' : ''}`}
       style={{
-        backgroundColor: '#ffffff',
-        color: '#2c3e50',
-        borderRight: '1px solid #dbe4ef',
+        backgroundColor: '#3F4A56',
+        color: '#A9C9EA',
+        borderRight: '1px solid #2c3e50',
         display: 'flex',
         flexDirection: 'column',
       }}
@@ -78,12 +78,12 @@ const Sidebar = ({ isOpen = false, onNavigate }) => {
               alignItems: 'center',
               gap: 10,
               padding: '11px 16px',
-              color: isActive ? '#2c3e50' : '#3f4a56',
+              color: '#A9C9EA',
               fontWeight: isActive ? 700 : 500,
               textDecoration: 'none',
-              backgroundColor: isActive ? '#eaf3fb' : 'transparent',
+              backgroundColor: isActive ? '#2c3e50' : 'transparent',
               borderLeft: isActive
-                ? '3px solid #a9c9ea'
+                ? '3px solid #A9C9EA'
                 : '3px solid transparent',
             })}
           >
@@ -98,6 +98,7 @@ const Sidebar = ({ isOpen = false, onNavigate }) => {
               <PhosphorIcon
                 name={item.icon}
                 size={21}
+                color="#A9C9EA"
                 style={{ flexShrink: 0 }}
               />
               <span>{item.label}</span>

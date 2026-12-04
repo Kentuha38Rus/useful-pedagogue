@@ -307,7 +307,7 @@ const SalaryPage = () => {
                           size="small"
                           onClick={() => handlePrint(t)}
                         >
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><PhosphorIcon name="printer" size={16} /> Печать</span>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><PhosphorIcon name="printer" size={16} color="#A9C9EA" /> Печать</span>
                         </Button>
                       </td>
                     </tr>

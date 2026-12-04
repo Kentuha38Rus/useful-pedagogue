@@ -28,7 +28,7 @@ const TourToggle = () => {
             <PhosphorIcon name="graduationCap" size={16} />
             Обучение
           </div>
-          <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+          <div style={{ fontSize: 11, color: 'rgba(169, 201, 234, 0.75)', marginTop: 2 }}>
             {enabled ? 'Экскурсии включены' : 'Экскурсии выключены'}
           </div>
         </div>
@@ -56,7 +56,7 @@ const TourToggle = () => {
               left: 0,
               right: 0,
               bottom: 0,
-              backgroundColor: enabled ? '#4f8fc9' : '#cbd5e1',
+              backgroundColor: enabled ? '#A9C9EA' : '#64748b',
               borderRadius: 24,
               transition: '0.3s',
             }}

@@ -149,10 +149,10 @@
     height: calc(56px + env(safe-area-inset-top));
     padding: 0 12px;
     padding-top: env(safe-area-inset-top);
-    background: #ffffff;
-    color: #2c3e50;
-    border-bottom: 1px solid #dbe4ef;
-    box-shadow: 0 4px 18px rgba(44, 62, 80, 0.08);
+    background: #3F4A56;
+    color: #A9C9EA;
+    border-bottom: 1px solid #2c3e50;
+    box-shadow: 0 4px 18px rgba(44, 62, 80, 0.18);
   }
 
   .mobile-bar__menu {
@@ -162,17 +162,17 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid #dbe4ef;
+    border: 1px solid rgba(169, 201, 234, 0.35);
     border-radius: 10px;
-    background: #eaf3fb;
-    color: #2c3e50;
+    background: rgba(169, 201, 234, 0.12);
+    color: #A9C9EA;
     font-size: 20px;
     line-height: 1;
     cursor: pointer;
   }
 
   .mobile-bar__menu:active {
-    background: #dcebfa;
+    background: rgba(169, 201, 234, 0.24);
   }
 
   .mobile-bar__title {

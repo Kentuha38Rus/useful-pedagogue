@@ -75,16 +75,16 @@
   }
 
   &.colored {
-    color: $secondary;
+    color: $brand-light;
     --icon-accent: $brand-light;
 
     .icon {
-      color: $secondary;
+      color: $brand-light;
       transform: scale(1.06);
       animation: icon-tap 0.3s ease;
     }
     .label {
-      color: $secondary;
+      color: $brand-light;
       font-weight: 700;
     }
   }
@@ -147,7 +147,7 @@
   width: 30px;
   height: 30px;
   transform: translateX(-50%);
-  color: $primary;
+  color: #3F4A56;
   --icon-accent: #a9c9ea;
   pointer-events: none;
   z-index: 1;

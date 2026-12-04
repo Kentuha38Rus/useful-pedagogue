@@ -52,6 +52,7 @@ const ChatWindow = () => {
   const myUserId = useSelector((state) => state.auth.user?.id);
   const myUserRole = useSelector((state) => state.auth.user?.role);
   const messagesEndRef = useRef(null);
+  const messagesContainerRef = useRef(null);
   const [sendError, setSendError] = useState('');
   const { state: intentState, respond: respondIntent } = useLessonIntent();
 
@@ -121,8 +122,10 @@ const ChatWindow = () => {
   }, [chatId, myUserId, dispatch]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    // Скроллим только при появлении новых сообщений, а не при каждом опросе
+    // Прокручиваем именно контейнер сообщений, а не всю страницу:
+    // иначе верхнее сообщение уезжает под фиксированную шапку.
+    const container = messagesContainerRef.current;
+    if (container) container.scrollTop = container.scrollHeight;
   }, [messages.length]);
 
   useEffect(() => {
@@ -194,6 +197,7 @@ const ChatWindow = () => {
       }}
     >
       <div
+        ref={messagesContainerRef}
         style={{
           flex: 1,
           minHeight: 0,
@@ -250,9 +254,9 @@ const ChatWindow = () => {
           const senderRole = msg.sender?.role || (isOwn ? myUserRole : null);
           const roleBorder =
             senderRole === 'parent'
-              ? '#a9c9ea'
+              ? '#3F4A56'
               : senderRole === 'teacher'
-              ? '#3f4a56'
+              ? '#A9C9EA'
               : null;
           return (
             <div
@@ -273,7 +277,13 @@ const ChatWindow = () => {
                     ? `2px solid ${roleBorder}`
                     : '2px solid transparent',
                   boxSizing: 'border-box',
-                  boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                  boxShadow: roleBorder
+                    ? `0 0 0 1px ${roleBorder}, 0 0 18px ${
+                        senderRole === 'teacher'
+                          ? 'rgba(169, 201, 234, 0.65)'
+                          : 'rgba(63, 74, 86, 0.38)'
+                      }`
+                    : '0 1px 2px rgba(0,0,0,0.05)',
                   wordBreak: 'break-word',
                   whiteSpace: 'pre-wrap',
                 }}

@@ -107,7 +107,7 @@ const ChatList = () => {
             fontWeight: 600,
           }}
         >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><PhosphorIcon name="bell" size={16} /> Рассылка</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><PhosphorIcon name="bell" size={16} color="#A9C9EA" /> Рассылка</span>
         </button>
       </div>
 

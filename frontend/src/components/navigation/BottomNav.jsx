@@ -308,7 +308,7 @@ const BottomNav = () => {
             <span className={styles.icon}>
               <PhosphorIcon
                 name={item.icon}
-                gradient={index !== coloredIndex}
+                color={index === coloredIndex ? '#A9C9EA' : '#3F4A56'}
               />
             </span>
             <span className={styles.label}>{item.label}</span>

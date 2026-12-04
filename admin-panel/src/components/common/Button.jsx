@@ -3,19 +3,19 @@ import React from 'react';
 const Button = ({ children, variant = 'primary', className = '', ...props }) => {
   const styles = {
     primary: {
-      background: 'linear-gradient(135deg, #2c3e50 0%, #4f8fc9 100%)',
-      color: 'white',
-      boxShadow: '0 6px 16px rgba(44, 62, 80, 0.18)',
+      background: '#3F4A56',
+      color: '#A9C9EA',
+      boxShadow: '0 6px 16px rgba(63, 74, 86, 0.18)',
     },
     danger: {
-      background: '#c0392b',
-      color: 'white',
-      boxShadow: '0 6px 16px rgba(192, 57, 43, 0.16)',
+      background: '#3F4A56',
+      color: '#A9C9EA',
+      boxShadow: '0 6px 16px rgba(63, 74, 86, 0.16)',
     },
     default: {
-      background: '#eaf3fb',
-      color: '#2c3e50',
-      border: '1px solid #dbe4ef',
+      background: '#3F4A56',
+      color: '#A9C9EA',
+      boxShadow: '0 6px 16px rgba(63, 74, 86, 0.12)',
     },
   };
   const style = styles[variant] || styles.default;
@@ -26,7 +26,7 @@ const Button = ({ children, variant = 'primary', className = '', ...props }) => 
       className={`btn btn--${variant}${className ? ` ${className}` : ''}`}
       style={{
         padding: '9px 16px',
-        border: '1px solid transparent',
+        border: '1px solid #3F4A56',
         borderRadius: '9px',
         cursor: 'pointer',
         fontSize: '14px',
