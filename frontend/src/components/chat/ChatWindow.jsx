@@ -278,10 +278,10 @@ const ChatWindow = () => {
                     : '2px solid transparent',
                   boxSizing: 'border-box',
                   boxShadow: roleBorder
-                    ? `0 0 0 1px ${roleBorder}, 0 0 18px ${
+                    ? `0 0 0 2px ${roleBorder}, 0 0 22px ${
                         senderRole === 'teacher'
-                          ? 'rgba(169, 201, 234, 0.65)'
-                          : 'rgba(63, 74, 86, 0.38)'
+                          ? 'rgba(169, 201, 234, 0.85)'
+                          : 'rgba(63, 74, 86, 0.55)'
                       }`
                     : '0 1px 2px rgba(0,0,0,0.05)',
                   wordBreak: 'break-word',

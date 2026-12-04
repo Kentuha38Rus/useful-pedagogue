@@ -146,13 +146,15 @@ const ChatList = () => {
               ? {}
               : other.role === 'parent'
               ? {
+                  background: isActive ? '#eef1f3' : '#f8f9fa',
                   boxShadow:
-                    'inset 0 0 0 2px #3F4A56, 0 0 16px rgba(63, 74, 86, 0.38)',
+                    'inset 0 0 0 2px #3F4A56, 0 0 0 3px rgba(63, 74, 86, 0.18), 0 0 22px rgba(63, 74, 86, 0.55)',
                 }
               : other.role === 'teacher'
               ? {
+                  background: isActive ? '#eff8ff' : '#f8fcff',
                   boxShadow:
-                    'inset 0 0 0 2px #A9C9EA, 0 0 16px rgba(169, 201, 234, 0.65)',
+                    'inset 0 0 0 2px #A9C9EA, 0 0 0 3px rgba(169, 201, 234, 0.28), 0 0 24px rgba(169, 201, 234, 0.85)',
                 }
               : {};
 
