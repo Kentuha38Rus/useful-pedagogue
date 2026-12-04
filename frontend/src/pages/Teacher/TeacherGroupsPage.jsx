@@ -14,7 +14,6 @@ const todayKey = () => {
   const now = new Date();
   return dateKey(now.getFullYear(), now.getMonth(), now.getDate());
 };
-const dateFromKey = (key) => new Date(`${key}T00:00:00`);
 
 const STATUS_OPTIONS = [
   { value: 'present', label: 'Был', icon: 'checkCircle' },
@@ -24,10 +23,9 @@ const STATUS_OPTIONS = [
 
 const TeacherGroupsPage = () => {
   const [groups, setGroups] = useState([]);
-  const [selectedGroup, setSelectedGroup] = useState(null);
-  const [children, setChildren] = useState([]);
+  const [childrenByGroup, setChildrenByGroup] = useState({});
   const [lessons, setLessons] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [attendanceStatus, setAttendanceStatus] = useState({});
   const [monthDate, setMonthDate] = useState(() => {
     const now = new Date();
@@ -39,57 +37,82 @@ const TeacherGroupsPage = () => {
   const { user } = useSelector((state) => state.auth);
 
   useEffect(() => {
-    fetchGroups();
+    fetchAllGroups();
   }, []);
 
-  const fetchGroups = async () => {
+  const fetchAllGroups = async () => {
+    setLoading(true);
+    setMessage('');
     try {
       const res = await api.get('/groups/teacher');
       const list = res.data || [];
       setGroups(list);
-      // Сразу открываем календарь первой группы — без промежуточного списка.
-      if (list.length > 0) await fetchGroupDetails(list[0].id, list);
-    } catch (err) {
-      console.error(err);
-    }
-  };
+      if (list.length === 0) {
+        setLessons([]);
+        setChildrenByGroup({});
+        setAttendanceStatus({});
+        return;
+      }
 
-  const fetchGroupDetails = async (groupId, groupList = groups) => {
-    setLoading(true);
-    setMessage('');
-    try {
-      const [childrenRes, lessonsRes] = await Promise.all([
-        api.get(`/groups/${groupId}/children`),
-        api.get(`/schedule/group/${groupId}`),
-      ]);
-      const group = groupList.find((item) => item.id === groupId) || null;
-      const lessonList = lessonsRes.data || [];
-      setChildren(childrenRes.data || []);
-      setLessons(lessonList);
-      setSelectedGroup(group);
+      // Загружаем детей и занятия сразу по всем группам преподавателя.
+      const details = await Promise.all(
+        list.map(async (group) => {
+          const [childrenRes, lessonsRes] = await Promise.all([
+            api.get(`/groups/${group.id}/children`),
+            api.get(`/schedule/group/${group.id}`),
+          ]);
+          return {
+            group,
+            children: childrenRes.data || [],
+            lessons: lessonsRes.data || [],
+          };
+        })
+      );
 
+      const nextChildren = {};
+      const allLessons = [];
       const statuses = {};
-      lessonList.forEach((lesson) => {
-        const map = {};
-        (lesson.attendances || []).forEach((attendance) => {
-          if (attendance.status) map[attendance.childId] = attendance.status;
-        });
-        statuses[lesson.id] = map;
-      });
+
+      for (const detail of details) {
+        nextChildren[detail.group.id] = detail.children;
+        for (const lesson of detail.lessons) {
+          const group = lesson.group || detail.group;
+          allLessons.push({
+            ...lesson,
+            group,
+            groupId: lesson.groupId || detail.group.id,
+          });
+          const map = {};
+          (lesson.attendances || []).forEach((attendance) => {
+            if (attendance.status) {
+              map[attendance.childId] = attendance.status;
+            }
+          });
+          statuses[lesson.id] = map;
+        }
+      }
+
+      allLessons.sort((a, b) =>
+        `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)
+      );
+      setChildrenByGroup(nextChildren);
+      setLessons(allLessons);
       setAttendanceStatus(statuses);
 
-      const dates = lessonList.map((lesson) =>
-        String(lesson.date).slice(0, 10)
+      const dates = allLessons.map((lesson) => String(lesson.date).slice(0, 10));
+      const now = new Date();
+      const currentMonth = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+      const currentMonthDates = dates.filter((date) =>
+        date.startsWith(currentMonth)
       );
       const initialDate = dates.includes(todayKey())
         ? todayKey()
-        : dates[0] || todayKey();
+        : currentMonthDates[0] || todayKey();
       setSelectedDate(initialDate);
-      const initial = dateFromKey(initialDate);
-      setMonthDate(new Date(initial.getFullYear(), initial.getMonth(), 1));
+      setMonthDate(new Date(now.getFullYear(), now.getMonth(), 1));
     } catch (err) {
       console.error(err);
-      setMessage('Не удалось загрузить группу');
+      setMessage('Не удалось загрузить занятия');
     } finally {
       setLoading(false);
     }
@@ -105,7 +128,11 @@ const TeacherGroupsPage = () => {
     return map;
   }, [lessons]);
 
+  const childrenForLesson = (lesson) =>
+    childrenByGroup[lesson.groupId] || [];
+
   const isLessonCompleted = (lesson) => {
+    const children = childrenForLesson(lesson);
     if (!children.length) return false;
     const statuses = attendanceStatus[lesson.id] || {};
     return children.every((child) => Boolean(statuses[child.id]));
@@ -120,6 +147,7 @@ const TeacherGroupsPage = () => {
   for (let day = 1; day <= daysInMonth; day += 1) cells.push(day);
 
   const selectedLessons = lessonsByDate[selectedDate] || [];
+  const groupCount = groups.length;
 
   const changeMonth = (delta) => {
     setMonthDate(new Date(year, month + delta, 1));
@@ -168,43 +196,27 @@ const TeacherGroupsPage = () => {
           <PhosphorIcon name="usersThree" size={28} />
           <h1>Управление группами</h1>
         </div>
-        {groups.length > 0 && (
-          <label className={styles.groupSelect}>
-            <span>Группа</span>
-            <select
-              value={selectedGroup?.id || ''}
-              onChange={(event) => fetchGroupDetails(event.target.value)}
-              disabled={loading}
-            >
-              {groups.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
       </div>
 
-      {groups.length === 0 && (
-        <Card className={styles.emptyCard}>Групп пока нет</Card>
-      )}
-
-      {loading && !selectedGroup && (
+      {loading && (
         <div className={styles.loading}>Загружаем календарь...</div>
       )}
 
-      {selectedGroup && (
+      {!loading && groupCount === 0 && (
+        <Card className={styles.emptyCard}>Групп пока нет</Card>
+      )}
+
+      {!loading && groupCount > 0 && (
         <div className={styles.groupDetails}>
           <div className={styles.groupHeader}>
             <div>
-              <h2>{selectedGroup.name}</h2>
+              <h2>Все группы</h2>
               <p>
-                {selectedGroup.course?.name || 'Курс не указан'} · детей:{' '}
-                {children.length}
+                {groupCount}{' '}
+                {groupCount === 1 ? 'группа' : groupCount < 5 ? 'группы' : 'групп'}{' '}
+                · занятий: {lessons.length}
               </p>
             </div>
-            {loading && <span className={styles.loading}>Загрузка...</span>}
           </div>
 
           <Card className={styles.calendarCard}>
@@ -277,7 +289,7 @@ const TeacherGroupsPage = () => {
 
           {message && <div className={styles.message}>{message}</div>}
 
-          {!loading && selectedLessons.length === 0 && (
+          {selectedLessons.length === 0 && (
             <Card className={styles.emptyCard}>
               На выбранную дату занятий нет. Выберите день с точкой.
             </Card>
@@ -286,6 +298,8 @@ const TeacherGroupsPage = () => {
           {selectedLessons.map((lesson) => {
             const completed = isLessonCompleted(lesson);
             const statuses = attendanceStatus[lesson.id] || {};
+            const lessonChildren = childrenForLesson(lesson);
+            const groupName = lesson.group?.name || 'Группа';
             return (
               <Card
                 key={lesson.id}
@@ -300,6 +314,8 @@ const TeacherGroupsPage = () => {
                       {String(lesson.endTime).slice(0, 5)}
                     </div>
                     <div className={styles.lessonTopic}>
+                      <span className={styles.lessonGroup}>{groupName}</span>
+                      {' · '}
                       {lesson.topic || 'Занятие'}
                     </div>
                   </div>
@@ -317,7 +333,7 @@ const TeacherGroupsPage = () => {
                 </div>
 
                 <div className={styles.attendanceList}>
-                  {children.map((child) => (
+                  {lessonChildren.map((child) => (
                     <div key={child.id} className={styles.attendanceRow}>
                       <span className={styles.childName}>{child.name}</span>
                       <div className={styles.statusButtons}>
