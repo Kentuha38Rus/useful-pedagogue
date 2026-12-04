@@ -260,8 +260,8 @@ module.exports = (io) => {
           });
 
           if (io) {
-            io.to(`user:${parentId}`).emit('new_message', messageWithSender);
-            io.to(`chat_${chatId}`).emit('new_message', messageWithSender);
+            io.to(`tenant:${tenant.id}:user:${parentId}`).emit('new_message', messageWithSender);
+            io.to(ChatService.chatRoom(tenant.id, chatId)).emit('new_message', messageWithSender);
           }
         } catch (error) {
           console.error(
@@ -378,7 +378,7 @@ module.exports = (io) => {
                 'new_message',
                 messageWithSender
               );
-              io.to(`chat_${autoChatId}`).emit('new_message', messageWithSender);
+              io.to(ChatService.chatRoom(tid, autoChatId)).emit('new_message', messageWithSender);
             }
           } catch (e) {
             console.error('[cron] timeout auto notification error:', e.message);

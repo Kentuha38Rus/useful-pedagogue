@@ -405,6 +405,13 @@ const TransferModal = ({ unit, branches, onClose, onSaved }) => {
 
 // ---------- Списание экземпляра ----------
 
+const escapeHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
 const printWriteOffAct = (unit, movement) => {
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Акт списания</title>
   <style>
@@ -417,28 +424,28 @@ const printWriteOffAct = (unit, movement) => {
     .sign{margin-top:36px;display:flex;justify-content:space-between;font-size:12px}
   </style></head><body>
   <h1>Акт списания материальных ценностей</h1>
-  <div class="muted">Дата: ${dateRu(movement?.occurredAt || new Date())}</div>
+  <div class="muted">Дата: ${escapeHtml(dateRu(movement?.occurredAt || new Date()))}</div>
   <table>
-    <tr><th>Инвентарный номер</th><td>${unit.inventoryNumber || ''}</td></tr>
-    <tr><th>Наименование</th><td>${unit.item?.name || ''}</td></tr>
-    <tr><th>Категория</th><td>${unit.item?.category?.name || ''}</td></tr>
-    <tr><th>Филиал</th><td>${unit.branch?.name || ''}</td></tr>
-    <tr><th>Ответственный</th><td>${unit.responsible?.name || ''}</td></tr>
-    <tr><th>Стоимость</th><td>${money(unit.price)} ₽</td></tr>
-    <tr><th>Причина списания</th><td>${movement?.comment || ''}</td></tr>
-    <tr><th>Документ</th><td>${movement?.documentNumber || '—'}</td></tr>
+    <tr><th>Инвентарный номер</th><td>${escapeHtml(unit.inventoryNumber || '')}</td></tr>
+    <tr><th>Наименование</th><td>${escapeHtml(unit.item?.name || '')}</td></tr>
+    <tr><th>Категория</th><td>${escapeHtml(unit.item?.category?.name || '')}</td></tr>
+    <tr><th>Филиал</th><td>${escapeHtml(unit.branch?.name || '')}</td></tr>
+    <tr><th>Ответственный</th><td>${escapeHtml(unit.responsible?.name || '')}</td></tr>
+    <tr><th>Стоимость</th><td>${escapeHtml(money(unit.price))} ₽</td></tr>
+    <tr><th>Причина списания</th><td>${escapeHtml(movement?.comment || '')}</td></tr>
+    <tr><th>Документ</th><td>${escapeHtml(movement?.documentNumber || '—')}</td></tr>
   </table>
   <div class="sign">
     <span>Сдал: ______________________</span>
     <span>Принял: ______________________</span>
   </div>
-  <script>window.print()</script>
   </body></html>`;
 
   const win = window.open('', '_blank');
   if (win) {
     win.document.write(html);
     win.document.close();
+    setTimeout(() => win.print(), 100);
   }
 };
 

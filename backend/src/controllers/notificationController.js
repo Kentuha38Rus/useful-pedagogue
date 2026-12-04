@@ -213,8 +213,8 @@ async function processLessonRemindersForLessons(lessons, adminId, io, tenantId, 
       });
 
       if (io) {
-        io.to(`user:${parentId}`).emit('new_message', messageWithSender);
-        io.to(`chat_${chatId}`).emit('new_message', messageWithSender);
+        io.to(`tenant:${tenantId}:user:${parentId}`).emit('new_message', messageWithSender);
+        io.to(ChatService.chatRoom(tenantId, chatId)).emit('new_message', messageWithSender);
       }
 
       chatCreated += 1;
@@ -247,8 +247,8 @@ async function processLessonRemindersForLessons(lessons, adminId, io, tenantId, 
       });
 
       if (io) {
-        io.to(`user:${item.teacher.id}`).emit('new_message', messageWithSender);
-        io.to(`chat_${chatId}`).emit('new_message', messageWithSender);
+        io.to(`tenant:${tenantId}:user:${item.teacher.id}`).emit('new_message', messageWithSender);
+        io.to(ChatService.chatRoom(tenantId, chatId)).emit('new_message', messageWithSender);
       }
 
       chatCreatedTeachers += 1;

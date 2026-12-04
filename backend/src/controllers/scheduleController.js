@@ -1,4 +1,5 @@
 const scheduleService = require('../services/scheduleService');
+const ChatService = require('../services/chatService');
 const { requireTenant } = require('../utils/helpers');
 const { sendChatPush } = require('../utils/chatPush');
 const { Lesson, Group, Child, User, LessonResponse, Message } = require('../models');
@@ -16,6 +17,18 @@ exports.getMySchedule = async (req, res, next) => {
 exports.getGroupSchedule = async (req, res, next) => {
   try {
     const tid = requireTenant(req);
+    const role = req.effectiveRole || req.user.role;
+
+    if (role === 'teacher') {
+      const group = await Group.findOne({
+        where: { id: req.params.groupId, tenantId: tid },
+        attributes: ['id', 'teacherId'],
+      });
+      if (!group || String(group.teacherId) !== String(req.user.id)) {
+        return res.status(403).json({ message: 'Forbidden' });
+      }
+    }
+
     const lessons = await scheduleService.getScheduleForGroup(req.params.groupId, tid);
     res.json(lessons);
   } catch (error) {
@@ -38,7 +51,10 @@ exports.markAttendance = async (req, res, next) => {
     const tid = requireTenant(req);
     const { id } = req.params;
     const { attendances } = req.body;
-    const updated = await scheduleService.markAttendance(id, attendances, tid);
+    const updated = await scheduleService.markAttendance(id, attendances, tid, {
+      id: req.user.id,
+      role: req.effectiveRole || req.user.role,
+    });
     res.json(updated);
   } catch (error) {
     next(error);
@@ -168,15 +184,15 @@ exports.respondToLessonIntent = async (req, res, next) => {
       });
 
       if (io) {
-        io.to(`user:${req.user.id}`).emit('new_message', messageWithSender);
-        io.to(`chat_${parentChatId}`).emit('new_message', messageWithSender);
+        io.to(`tenant:${tid}:user:${req.user.id}`).emit('new_message', messageWithSender);
+        io.to(ChatService.chatRoom(tid, parentChatId)).emit('new_message', messageWithSender);
       }
 
       // Админы получают уведомление и видят ответ в чате «Рассылки: имя».
       for (const admin of admins) {
         try {
           if (io) {
-            io.to(`user:${admin.id}`).emit('new_message', messageWithSender);
+            io.to(`tenant:${tid}:user:${admin.id}`).emit('new_message', messageWithSender);
           }
 
           await sendChatPush({

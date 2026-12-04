@@ -731,7 +731,7 @@ class AdminController {
       try {
         if (io) {
           for (const uid of userIds) {
-            io.to(`user:${uid}`).emit('notification', {
+            io.to(`tenant:${tid}:user:${uid}`).emit('notification', {
               ...payload,
               createdAt: new Date().toISOString(),
             });
@@ -770,8 +770,8 @@ class AdminController {
             });
 
             if (io) {
-              io.to(`user:${recipient.id}`).emit('new_message', messageWithSender);
-              io.to(`chat_${chatId}`).emit('new_message', messageWithSender);
+              io.to(`tenant:${tid}:user:${recipient.id}`).emit('new_message', messageWithSender);
+              io.to(ChatService.chatRoom(tid, chatId)).emit('new_message', messageWithSender);
             }
 
             chatCreated += 1;
@@ -1117,7 +1117,7 @@ class AdminController {
         password !== null &&
         String(password).length > 0
       ) {
-        updates.passwordHash = await bcrypt.hash(String(password), 10);
+        updates.passwordHash = await bcrypt.hash(String(password), 12);
       }
 
       await user.update(updates);
@@ -1167,7 +1167,7 @@ class AdminController {
           return res.status(400).json({ message: 'Email already in use' });
       }
 
-      const passwordHash = await bcrypt.hash(password, 10);
+      const passwordHash = await bcrypt.hash(password, 12);
       const user = await User.create({
         tenantId: tid,
         username: cleanUsername,
@@ -2041,8 +2041,8 @@ class AdminController {
           });
 
           if (io) {
-            io.to(`user:${user.id}`).emit('new_message', messageWithSender);
-            io.to(`chat_${chatId}`).emit('new_message', messageWithSender);
+            io.to(`tenant:${tid}:user:${user.id}`).emit('new_message', messageWithSender);
+            io.to(ChatService.chatRoom(tid, chatId)).emit('new_message', messageWithSender);
           }
 
           await sendChatPush({

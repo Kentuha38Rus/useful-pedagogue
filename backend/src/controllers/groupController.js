@@ -1,15 +1,26 @@
 const { Group, Course, User, Child, Lesson } = require('../models');
 const { requireTenant } = require('../utils/helpers');
 
+const SAFE_CHILD_ATTRIBUTES = ['id', 'name', 'surname'];
+
 exports.getGroups = async (req, res, next) => {
   try {
     const tid = requireTenant(req);
+    const role = req.effectiveRole || req.user.role;
+    const where = { tenantId: tid };
+    if (role === 'teacher') where.teacherId = req.user.id;
+
     const groups = await Group.findAll({
-      where: { tenantId: tid },
+      where,
       include: [
         { model: Course, as: 'course' },
         { model: User, as: 'teacher', attributes: ['id', 'name', 'email'] },
-        { model: Child, as: 'children', through: { attributes: [] } },
+        {
+          model: Child,
+          as: 'children',
+          through: { attributes: [] },
+          attributes: SAFE_CHILD_ATTRIBUTES,
+        },
         { model: Lesson, as: 'lessons' },
       ],
     });
@@ -28,11 +39,22 @@ exports.getGroupById = async (req, res, next) => {
       include: [
         { model: Course, as: 'course' },
         { model: User, as: 'teacher', attributes: ['id', 'name', 'email'] },
-        { model: Child, as: 'children', through: { attributes: [] } },
+        {
+          model: Child,
+          as: 'children',
+          through: { attributes: [] },
+          attributes: SAFE_CHILD_ATTRIBUTES,
+        },
         { model: Lesson, as: 'lessons' },
       ],
     });
     if (!group) return res.status(404).json({ message: 'Group not found' });
+
+    const role = req.effectiveRole || req.user.role;
+    if (role === 'teacher' && String(group.teacherId) !== String(req.user.id)) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+
     res.json(group);
   } catch (error) {
     next(error);
@@ -46,7 +68,12 @@ exports.getTeacherGroups = async (req, res, next) => {
       where: { teacherId: req.user.id, tenantId: tid },
       include: [
         { model: Course, as: 'course' },
-        { model: Child, as: 'children', through: { attributes: [] } },
+        {
+          model: Child,
+          as: 'children',
+          through: { attributes: [] },
+          attributes: SAFE_CHILD_ATTRIBUTES,
+        },
       ],
     });
     res.json(groups);
@@ -61,10 +88,18 @@ exports.getGroupChildren = async (req, res, next) => {
     const { id } = req.params;
     const group = await Group.findOne({
       where: { id, tenantId: tid },
-      include: [{ model: Child, as: 'children', through: { attributes: [] } }],
+      include: [
+        {
+          model: Child,
+          as: 'children',
+          through: { attributes: [] },
+          attributes: SAFE_CHILD_ATTRIBUTES,
+        },
+      ],
     });
     if (!group) return res.status(404).json({ message: 'Group not found' });
-    if (req.user.role !== 'admin' && group.teacherId !== req.user.id) {
+    const role = req.effectiveRole || req.user.role;
+    if (role !== 'admin' && String(group.teacherId) !== String(req.user.id)) {
       return res.status(403).json({ message: 'Forbidden' });
     }
     res.json(group.children);

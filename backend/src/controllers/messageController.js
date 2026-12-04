@@ -25,7 +25,8 @@ exports.getChatHistory = async (req, res, next) => {
   try {
     const tid = requireTenant(req);
     const { chatId } = req.params;
-    const { limit = 50, offset = 0 } = req.query;
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 100);
+    const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
     const userId = req.user.id;
 
     const parts = chatId.split('_');
@@ -42,8 +43,8 @@ exports.getChatHistory = async (req, res, next) => {
       tid,
       Message,
       User,
-      parseInt(limit),
-      parseInt(offset),
+      limit,
+      offset,
       hiddenAt
     );
     res.json({
@@ -99,13 +100,21 @@ exports.sendMessage = async (req, res, next) => {
       return res.status(400).json({ error: 'receiver_id and content are required' });
     }
 
+    const text = String(content).trim();
+    if (!text) {
+      return res.status(400).json({ error: 'Message is empty' });
+    }
+    if (text.length > 4000) {
+      return res.status(400).json({ error: 'Message is too long' });
+    }
+
     const receiver = await User.findOne({ where: { id: receiver_id, tenantId: tid } });
     if (!receiver) {
       return res.status(404).json({ error: 'Receiver not found' });
     }
 
     const chatId = ChatService.getChatId(senderId, receiver_id);
-    const message = await ChatService.sendMessage(chatId, senderId, content, tid, Message);
+    const message = await ChatService.sendMessage(chatId, senderId, text, tid, Message);
 
     const messageWithSender = await Message.findOne({
       where: { id: message.id, tenant_id: tid },
@@ -114,11 +123,10 @@ exports.sendMessage = async (req, res, next) => {
 
     const io = req.app.get('io');
     if (io) {
-      // Одно событие в объединение комнат: собеседнику в личную комнату,
-      // отправителю — тоже, чтобы сообщение сразу появилось в интерфейсе.
-      io.to(`chat_${chatId}`)
-        .to(`user:${receiver_id}`)
-        .to(`user:${senderId}`)
+      // Комнаты чата и пользователей привязаны к тенанту.
+      io.to(ChatService.chatRoom(tid, chatId))
+        .to(`tenant:${tid}:user:${receiver_id}`)
+        .to(`tenant:${tid}:user:${senderId}`)
         .emit('new_message', messageWithSender);
     }
 
@@ -127,7 +135,7 @@ exports.sendMessage = async (req, res, next) => {
       receiver,
       sender: req.user,
       chatId,
-      content,
+      content: text,
       tenantId: tid,
     });
 
@@ -165,7 +173,7 @@ exports.markAsRead = async (req, res, next) => {
 
     const io = req.app.get('io');
     if (io) {
-      io.to(`chat_${chatId}`).emit('message_read', { messageId: id, userId });
+      io.to(ChatService.chatRoom(tid, chatId)).emit('message_read', { messageId: id, userId });
     }
 
     res.json({ success: true, message });

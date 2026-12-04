@@ -85,7 +85,7 @@ class ScheduleService {
             ],
           },
           { model: User, as: 'substituteTeacher', attributes: ['id', 'name'] },
-          { model: Attendance, as: 'attendances', include: ['child'] },
+          { model: Attendance, as: 'attendances', include: [{ model: Child, as: 'child', attributes: ['id', 'name', 'surname'] }] },
         ],
         order: [['date', 'ASC'], ['startTime', 'ASC']],
       });
@@ -148,13 +148,13 @@ class ScheduleService {
           ],
         },
         { model: User, as: 'substituteTeacher', attributes: ['id', 'name'] },
-        { model: Attendance, as: 'attendances', include: ['child'] },
+        { model: Attendance, as: 'attendances', include: [{ model: Child, as: 'child', attributes: ['id', 'name', 'surname'] }] },
       ],
       order: [['date', 'ASC'], ['startTime', 'ASC']],
     });
   }
 
-  async markAttendance(lessonId, attendancesData, tenantId) {
+  async markAttendance(lessonId, attendancesData, tenantId, actor = null) {
     const lesson = await Lesson.findOne({ where: { id: lessonId, tenantId } });
     if (!lesson) {
       throw httpError('Lesson not found', 404);
@@ -166,6 +166,16 @@ class ScheduleService {
     });
     if (!group) {
       throw httpError('Group not found', 404);
+    }
+
+    if (actor && actor.role === 'teacher') {
+      const actualTeacherId = lesson.substituteTeacherId || group.teacherId;
+      if (String(actualTeacherId) !== String(actor.id)) {
+        throw httpError(
+          'Forbidden: this lesson belongs to another teacher',
+          403
+        );
+      }
     }
 
     const childIdsInGroup = (group.children || []).map((c) => c.id);

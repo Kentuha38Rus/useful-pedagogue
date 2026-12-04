@@ -12,7 +12,7 @@ const {
   algorithm,
 } = require('../config/jwt');
 
-const BCRYPT_ROUNDS = 10;
+const BCRYPT_ROUNDS = 12;
 
 class AuthService {
   async register(userData) {

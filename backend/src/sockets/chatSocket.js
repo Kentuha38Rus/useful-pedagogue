@@ -1,8 +1,22 @@
 const jwt = require('jsonwebtoken');
-const { Message, User } = require('../models');
+const { Message, User, Tenant } = require('../models');
 const ChatService = require('../services/chatService');
 const { accessSecret } = require('../config/jwt');
 const { sendChatPush } = require('../utils/chatPush');
+
+const buckets = new Map();
+
+function allow(key, max, windowMs) {
+  const now = Date.now();
+  const current = buckets.get(key);
+  if (!current || now - current.startedAt > windowMs) {
+    buckets.set(key, { startedAt: now, count: 1 });
+    return true;
+  }
+  if (current.count >= max) return false;
+  current.count += 1;
+  return true;
+}
 
 module.exports = (io) => {
   io.use(async (socket, next) => {
@@ -16,12 +30,27 @@ module.exports = (io) => {
       const decoded = jwt.verify(token, accessSecret);
       const user = await User.findByPk(decoded.id, {
         attributes: ['id', 'role', 'tenantId'],
+        include: [
+          {
+            model: Tenant,
+            as: 'tenant',
+            attributes: ['id', 'status'],
+            required: false,
+          },
+        ],
       });
       if (!user) return next(new Error('User not found'));
 
-      // Проверка соответствия JWT и БД (защита от старого токена)
       if ((decoded.tid || null) !== (user.tenantId || null)) {
         return next(new Error('Token tenant mismatch'));
+      }
+
+      if (
+        user.tenantId &&
+        (!user.tenant ||
+          !['active', 'trial'].includes(String(user.tenant.status)))
+      ) {
+        return next(new Error('Tenant is suspended'));
       }
 
       socket.userId = String(user.id);
@@ -38,29 +67,79 @@ module.exports = (io) => {
     const role = socket.userRole;
     const tenantId = socket.userTenantId;
 
-    // Личная комната (безопасна — user уникален в БД)
-    socket.join(`user:${userId}`);
-
-    // Комнаты, привязанные к тенанту
     if (tenantId) {
       socket.join(`tenant:${tenantId}:role:${role}`);
       socket.join(`tenant:${tenantId}:user:${userId}`);
     }
 
-    socket.on('join_chat', (chatId) => {
-      const parts = String(chatId).split('_');
-      if (!parts.includes(userId) && role !== 'admin') {
+    socket.on('join_chat', async (chatId) => {
+      try {
+        if (!tenantId || !allow(`join:${userId}`, 60, 60000)) {
+          socket.emit('error', 'Too many requests');
+          return;
+        }
+
+        const id = String(chatId || '');
+        const parts = id.split('_');
+        const isBroadcastChat = id.startsWith('broadcast_');
+        const broadcastRecipient = isBroadcastChat
+          ? id.slice('broadcast_'.length)
+          : null;
+        const isAdminSpecial =
+          role === 'admin' &&
+          (id === `auto_${tenantId}` || isBroadcastChat);
+        const isOwnBroadcast =
+          isBroadcastChat && broadcastRecipient === userId;
+
+        if (!parts.includes(userId) && !isAdminSpecial && !isOwnBroadcast) {
+          socket.emit('error', 'Access denied to chat');
+          return;
+        }
+
+        if (isOwnBroadcast) {
+          socket.join(ChatService.chatRoom(tenantId, id));
+          return;
+        }
+
+        // Для обычного диалога оба участника должны быть из этого тенанта.
+        if (!isAdminSpecial) {
+          const participantIds = parts.filter((part) =>
+            /^[0-9a-f-]{36}$/i.test(part)
+          );
+          if (participantIds.length !== 2) {
+            socket.emit('error', 'Invalid chat');
+            return;
+          }
+          const count = await User.count({
+            where: { id: participantIds, tenantId },
+          });
+          if (count !== 2) {
+            socket.emit('error', 'Access denied to chat');
+            return;
+          }
+        }
+
+        socket.join(ChatService.chatRoom(tenantId, id));
+      } catch (_) {
         socket.emit('error', 'Access denied to chat');
-        return;
       }
-      socket.join(`chat_${chatId}`);
     });
 
     socket.on('send_message', async (data) => {
       try {
+        if (!allow(`msg:${userId}`, 30, 60000)) {
+          socket.emit('error', 'Слишком много сообщений. Подождите минуту.');
+          return;
+        }
+
         const { receiver_id, content } = data || {};
-        if (!receiver_id || !content) {
+        const text = String(content || '').trim();
+        if (!receiver_id || !text) {
           socket.emit('error', 'receiver_id and content required');
+          return;
+        }
+        if (text.length > 4000) {
+          socket.emit('error', 'Сообщение слишком длинное');
           return;
         }
         if (!tenantId) {
@@ -68,7 +147,6 @@ module.exports = (io) => {
           return;
         }
 
-        // Проверка, что получатель в этом же тенанте
         const receiver = await User.findOne({
           where: { id: receiver_id, tenantId },
           attributes: ['id', 'name', 'role'],
@@ -77,13 +155,23 @@ module.exports = (io) => {
           socket.emit('error', 'Invalid receiver');
           return;
         }
+        if (!ChatService.canMessage(role, receiver.role)) {
+          socket.emit('error', 'Messaging this user is not allowed');
+          return;
+        }
 
         const sender = await User.findByPk(userId, {
           attributes: ['id', 'name', 'role'],
         });
 
         const chatId = ChatService.getChatId(userId, receiver_id);
-        const message = await ChatService.sendMessage(chatId, userId, content, tenantId, Message);
+        const message = await ChatService.sendMessage(
+          chatId,
+          userId,
+          text,
+          tenantId,
+          Message
+        );
 
         const messageWithSender = await Message.findOne({
           where: { id: message.id, tenant_id: tenantId },
@@ -92,8 +180,9 @@ module.exports = (io) => {
           ],
         });
 
-        io.to(`chat_${chatId}`)
-          .to(`user:${receiver_id}`)
+        io.to(ChatService.chatRoom(tenantId, chatId))
+          .to(`tenant:${tenantId}:user:${receiver_id}`)
+          .to(`tenant:${tenantId}:user:${userId}`)
           .emit('new_message', messageWithSender);
         socket.emit('message_sent', messageWithSender);
 
@@ -102,7 +191,7 @@ module.exports = (io) => {
           receiver,
           sender,
           chatId,
-          content,
+          content: text,
           tenantId,
         });
       } catch (e) {
@@ -119,14 +208,18 @@ module.exports = (io) => {
         if (!message) return;
 
         const parts = String(message.chat_id).split('_');
-        if (!parts.includes(userId) && role !== 'admin') return;
+        const isAdminSpecial =
+          role === 'admin' &&
+          (message.chat_id === `auto_${tenantId}` ||
+            String(message.chat_id).startsWith('broadcast_'));
+        if (!parts.includes(userId) && !isAdminSpecial) return;
         if (String(message.sender_id) === userId) return;
 
         await message.update({ is_read: true, read_at: new Date() });
-        io.to(`chat_${message.chat_id}`).emit('message_read', {
-          messageId,
-          userId,
-        });
+        io.to(ChatService.chatRoom(tenantId, message.chat_id)).emit(
+          'message_read',
+          { messageId, userId }
+        );
       } catch (_) {
         // noop
       }

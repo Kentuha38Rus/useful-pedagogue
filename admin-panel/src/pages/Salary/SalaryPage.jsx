@@ -59,25 +59,25 @@ const SalaryPage = () => {
     const rows = teacher.details
       .map((d) => {
         const present = d.presentStudents && d.presentStudents.length
-          ? d.presentStudents.join(', ')
+          ? d.presentStudents.map(escapeHtml).join(', ')
           : '—';
         const late = d.lateStudents && d.lateStudents.length
-          ? d.lateStudents.join(', ')
+          ? d.lateStudents.map(escapeHtml).join(', ')
           : '—';
         const absent = d.absentStudents && d.absentStudents.length
-          ? d.absentStudents.join(', ')
+          ? d.absentStudents.map(escapeHtml).join(', ')
           : '—';
         return `
           <tr>
-            <td>${d.date}</td>
-            <td>${(d.startTime || '').slice(0, 5)}–${(d.endTime || '').slice(0, 5)}</td>
-            <td>${d.groupName}</td>
-            <td>${d.courseName}</td>
-            <td style="text-align:right">${d.price}</td>
+            <td>${escapeHtml(d.date)}</td>
+            <td>${escapeHtml((d.startTime || '').slice(0, 5))}–${escapeHtml((d.endTime || '').slice(0, 5))}</td>
+            <td>${escapeHtml(d.groupName)}</td>
+            <td>${escapeHtml(d.courseName)}</td>
+            <td style="text-align:right">${escapeHtml(d.price)}</td>
             <td>${present}</td>
             <td>${late}</td>
             <td>${absent}</td>
-            <td style="text-align:right">${d.salary.toFixed(2)}</td>
+            <td style="text-align:right">${Number(d.salary || 0).toFixed(2)}</td>
           </tr>
         `;
       })
@@ -88,7 +88,7 @@ const SalaryPage = () => {
       <html lang="ru">
       <head>
         <meta charset="utf-8" />
-        <title>Расчётный лист — ${teacher.teacherName}</title>
+        <title>Расчётный лист — ${escapeHtml(teacher.teacherName)}</title>
         <style>
           * { box-sizing: border-box; }
           body {
@@ -128,8 +128,8 @@ const SalaryPage = () => {
         <h2>Учебный центр «${escapeHtml(tenantName)}»</h2>
 
         <div class="info">
-          <div><b>Преподаватель:</b> ${teacher.teacherName}</div>
-          <div><b>E-mail:</b> ${teacher.teacherEmail || '—'}</div>
+          <div><b>Преподаватель:</b> ${escapeHtml(teacher.teacherName)}</div>
+          <div><b>E-mail:</b> ${escapeHtml(teacher.teacherEmail || '—')}</div>
           <div><b>Период:</b> ${periodFrom} — ${periodTo}</div>
           <div><b>Дата формирования:</b> ${today}</div>
           <div><b>Доля преподавателя:</b> ${share}%</div>

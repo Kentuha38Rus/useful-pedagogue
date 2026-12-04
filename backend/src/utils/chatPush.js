@@ -1,9 +1,11 @@
 const notificationService = require('../services/notificationService');
 
-function isUserOnline(io, userId) {
+function isUserOnline(io, userId, tenantId) {
   if (!io || !userId) return false;
   try {
-    const room = io.sockets.adapter.rooms.get(`user:${userId}`);
+    const room = io.sockets.adapter.rooms.get(
+      `tenant:${tenantId}:user:${userId}`
+    );
     return Boolean(room && room.size > 0);
   } catch (_) {
     return false;
@@ -16,7 +18,7 @@ function isUserOnline(io, userId) {
  */
 async function sendChatPush({ io, receiver, sender, chatId, content, tenantId }) {
   if (!io || !receiver?.id || !tenantId) return;
-  if (isUserOnline(io, receiver.id)) return;
+  if (isUserOnline(io, receiver.id, tenantId)) return;
 
   const isAdmin = receiver.role === 'admin';
   const url = isAdmin ? `chats/${chatId}` : `app/chats/${chatId}`;

@@ -22,9 +22,14 @@ const errorHandler = (err, req, res, next) => {
     message = 'Operation violates referential constraints';
   }
 
+  const safeMessage =
+    status >= 500 && process.env.NODE_ENV === 'production'
+      ? 'Internal Server Error'
+      : message;
+
   res.status(status).json({
     success: false,
-    message,
+    message: safeMessage,
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
   });
 };

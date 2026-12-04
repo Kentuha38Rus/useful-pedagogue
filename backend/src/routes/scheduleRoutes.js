@@ -8,7 +8,7 @@ const router = express.Router();
 router.use(auth);
 
 router.get('/me', scheduleController.getMySchedule);
-router.get('/group/:groupId', scheduleController.getGroupSchedule);
+router.get('/group/:groupId', roleCheck('teacher', 'admin'), scheduleController.getGroupSchedule);
 router.post('/lessons', roleCheck('admin'), validate('createLesson'), scheduleController.createLesson);
 // Родитель подтверждает присутствие ребёнка на занятии (уведомление в чат админу)
 router.post('/lessons/:id/intent', scheduleController.respondToLessonIntent);

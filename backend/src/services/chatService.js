@@ -1,6 +1,15 @@
 const { Op } = require('sequelize');
 
 class ChatService {
+  static canMessage(senderRole, receiverRole) {
+    if (senderRole === 'admin' || senderRole === 'platform_admin') return true;
+    if (senderRole === 'teacher') {
+      return receiverRole === 'admin' || receiverRole === 'parent';
+    }
+    if (senderRole === 'parent') return receiverRole === 'admin';
+    return false;
+  }
+
   // chat_id = "min_max"
   static getChatId(userId1, userId2) {
     const ids = [String(userId1), String(userId2)].sort();

@@ -35,6 +35,10 @@ const WIPE_TABLES = [
 exports.finish = async (req, res, next) => {
   try {
     const tid = requireTenant(req);
+    const role = req.effectiveRole || req.user.role;
+    if (role !== 'admin') {
+      return res.status(403).json({ message: 'Только администратор может удалить тестовый центр' });
+    }
     const isTraining = Boolean(
       req.tenant && req.tenant.settings && req.tenant.settings.isTraining
     );
