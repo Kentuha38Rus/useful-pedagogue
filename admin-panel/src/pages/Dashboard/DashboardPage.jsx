@@ -245,8 +245,8 @@ const DashboardPage = () => {
             padding: '8px 16px',
             borderRadius: 8,
             border: 'none',
-            background: '#4f8fc9',
-            color: '#fff',
+            background: '#3F4A56',
+            color: '#A9C9EA',
             cursor: 'pointer',
             fontWeight: 600,
           }}

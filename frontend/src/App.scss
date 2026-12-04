@@ -42,13 +42,13 @@
 
 /* В чате нижняя панель ввода не должна уходить под нижнее меню. */
 .app-main--chat {
-  padding-bottom: 116px;
+  padding-bottom: 140px;
 
   @media (max-width: $breakpoint-mobile) {
-    padding-bottom: 110px;
+    padding-bottom: 140px;
   }
 
   @media (max-width: $breakpoint-small-mobile) {
-    padding-bottom: 106px;
+    padding-bottom: 136px;
   }
 }

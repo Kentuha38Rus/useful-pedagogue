@@ -136,6 +136,20 @@ const ChatList = () => {
                 'inset 0 0 0 1px #fdba74, 0 0 14px rgba(245, 158, 11, 0.45)',
             }
           : {};
+        const roleAccent =
+          isAutoChat || isBroadcastChat
+            ? {}
+            : other.role === 'parent'
+            ? {
+                boxShadow:
+                  'inset 0 0 0 2px #3F4A56, 0 0 16px rgba(63, 74, 86, 0.38)',
+              }
+            : other.role === 'teacher'
+            ? {
+                boxShadow:
+                  'inset 0 0 0 2px #A9C9EA, 0 0 16px rgba(169, 201, 234, 0.65)',
+              }
+            : {};
 
         return (
           <Card
@@ -145,6 +159,7 @@ const ChatList = () => {
             style={{
               ...(isActive ? { background: '#eff6ff' } : {}),
               ...accent,
+              ...roleAccent,
               transition: 'background .15s, box-shadow .15s',
             }}
           >
