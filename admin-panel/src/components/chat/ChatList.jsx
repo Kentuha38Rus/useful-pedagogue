@@ -131,14 +131,12 @@ const ChatList = () => {
           const accent = isBroadcastChat
             ? {
                 background: isActive ? '#dcfce7' : '#f0fdf4',
-                boxShadow:
-                  'inset 0 0 0 1px #86efac, 0 0 14px rgba(34, 197, 94, 0.45)',
+                boxShadow: '0 0 18px rgba(34, 197, 94, 0.45)',
               }
             : isAutoChat
             ? {
                 background: isActive ? '#fef3c7' : '#fffbeb',
-                boxShadow:
-                  'inset 0 0 0 1px #fdba74, 0 0 14px rgba(245, 158, 11, 0.45)',
+                boxShadow: '0 0 18px rgba(245, 158, 11, 0.45)',
               }
             : {};
           const roleAccent =
@@ -148,13 +146,13 @@ const ChatList = () => {
               ? {
                   background: isActive ? '#eef1f3' : '#f8f9fa',
                   boxShadow:
-                    'inset 0 0 0 2px #3F4A56, 0 0 0 3px rgba(63, 74, 86, 0.18), 0 0 22px rgba(63, 74, 86, 0.55)',
+                    '0 0 20px rgba(63, 74, 86, 0.55), 0 0 38px rgba(63, 74, 86, 0.22)',
                 }
               : other.role === 'teacher'
               ? {
                   background: isActive ? '#eff8ff' : '#f8fcff',
                   boxShadow:
-                    'inset 0 0 0 2px #A9C9EA, 0 0 0 3px rgba(169, 201, 234, 0.28), 0 0 24px rgba(169, 201, 234, 0.85)',
+                    '0 0 20px rgba(169, 201, 234, 0.85), 0 0 38px rgba(169, 201, 234, 0.32)',
                 }
               : {};
 
@@ -170,7 +168,7 @@ const ChatList = () => {
                 cursor: 'pointer',
                 marginBottom: 8,
                 borderRadius: 10,
-                border: '1px solid #e2e8f0',
+                border: 'none',
                 background: isActive ? '#eaf3fb' : '#fff',
                 ...accent,
                 ...roleAccent,

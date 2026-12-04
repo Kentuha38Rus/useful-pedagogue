@@ -63,9 +63,9 @@ const ChatWindow = () => {
   const isAutoChat = String(chatId || '').startsWith('auto_');
   const isBroadcastChat = String(chatId || '').startsWith('broadcast_');
   const specialGlow = isBroadcastChat
-    ? 'inset 0 0 0 2px rgba(34, 197, 94, 0.55), 0 0 24px rgba(34, 197, 94, 0.28)'
+    ? '0 0 24px rgba(34, 197, 94, 0.45)'
     : isAutoChat
-    ? 'inset 0 0 0 2px rgba(245, 158, 11, 0.55), 0 0 24px rgba(245, 158, 11, 0.28)'
+    ? '0 0 24px rgba(245, 158, 11, 0.45)'
     : undefined;
 
   useEffect(() => {
@@ -237,7 +237,7 @@ const ChatWindow = () => {
                     fontSize: 13,
                     fontStyle: 'italic',
                     textAlign: 'center',
-                    border: '1px dashed #fcd34d',
+                    boxShadow: '0 0 18px rgba(245, 158, 11, 0.35)',
                     whiteSpace: 'pre-wrap',
                   }}
                 >
@@ -273,15 +273,16 @@ const ChatWindow = () => {
                   borderRadius: 12,
                   background: isOwn ? '#4f8fc9' : '#fff',
                   color: isOwn ? '#fff' : '#0f172a',
-                  border: roleBorder
-                    ? `2px solid ${roleBorder}`
-                    : '2px solid transparent',
                   boxSizing: 'border-box',
                   boxShadow: roleBorder
-                    ? `0 0 0 2px ${roleBorder}, 0 0 22px ${
+                    ? `0 0 22px ${
                         senderRole === 'teacher'
                           ? 'rgba(169, 201, 234, 0.85)'
                           : 'rgba(63, 74, 86, 0.55)'
+                      }, 0 0 38px ${
+                        senderRole === 'teacher'
+                          ? 'rgba(169, 201, 234, 0.32)'
+                          : 'rgba(63, 74, 86, 0.22)'
                       }`
                     : '0 1px 2px rgba(0,0,0,0.05)',
                   wordBreak: 'break-word',
