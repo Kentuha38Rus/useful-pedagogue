@@ -165,7 +165,8 @@ exports.markAsRead = async (req, res, next) => {
       return res.status(403).json({ error: 'Access denied' });
     }
 
-    if (message.sender_id === userId) {
+    const isAutoChat = String(chatId) === `auto_${tid}`;
+    if (message.sender_id === userId && !isAutoChat) {
       return res.status(400).json({ error: 'Cannot mark own message as read' });
     }
 

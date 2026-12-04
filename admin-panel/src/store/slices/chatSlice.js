@@ -73,11 +73,18 @@ export const deleteChat = createAsyncThunk(
   }
 );
 
-export const markMessageAsRead = (messageId) => (dispatch, getState) => {
+export const markMessageAsRead = (messageId) => async (dispatch, getState) => {
   const userId = getState().auth.user?.id;
   const socket = getSocket(userId);
-  if (socket) {
+  if (socket && socket.connected) {
     socket.emit('mark_read', { messageId });
+    return;
+  }
+  try {
+    await api.patch(`/messages/${messageId}/read`);
+    dispatch(markAsReadSuccess({ messageId }));
+  } catch (_) {
+    // Сокет или REST — один из каналов должен сработать.
   }
 };
 
@@ -87,11 +94,17 @@ export const markDialogAsRead = () => (dispatch, getState) => {
   if (!activeChatId || !myId) return;
 
   const socket = getSocket(myId);
-  if (!socket) return;
+  const isAuto = String(activeChatId).startsWith('auto_');
 
   messages.forEach((m) => {
-    if (!m.is_read && String(m.sender_id) !== String(myId)) {
+    const shouldRead =
+      !m.is_read &&
+      (String(m.sender_id) !== String(myId) || isAuto);
+    if (!shouldRead) return;
+    if (socket && socket.connected) {
       socket.emit('mark_read', { messageId: m.id });
+    } else {
+      api.patch(`/messages/${m.id}/read`).catch(() => {});
     }
   });
 };

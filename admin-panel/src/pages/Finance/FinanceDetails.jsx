@@ -333,6 +333,7 @@ const FinanceDetails = ({ range, branchId }) => {
               width: '100%',
               borderCollapse: 'collapse',
               tableLayout: 'fixed',
+              minWidth: 640,
             }}
           >
             <colgroup>
@@ -426,6 +427,7 @@ const FinanceDetails = ({ range, branchId }) => {
               width: '100%',
               borderCollapse: 'collapse',
               tableLayout: 'fixed',
+              minWidth: 900,
             }}
           >
             <colgroup>
@@ -491,6 +493,7 @@ const FinanceDetails = ({ range, branchId }) => {
               width: '100%',
               borderCollapse: 'collapse',
               tableLayout: 'fixed',
+              minWidth: 900,
             }}
           >
             <colgroup>

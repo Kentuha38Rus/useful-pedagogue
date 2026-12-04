@@ -6,7 +6,9 @@ class ChatService {
     if (senderRole === 'teacher') {
       return receiverRole === 'admin' || receiverRole === 'parent';
     }
-    if (senderRole === 'parent') return receiverRole === 'admin';
+    if (senderRole === 'parent') {
+      return receiverRole === 'admin' || receiverRole === 'teacher';
+    }
     return false;
   }
 

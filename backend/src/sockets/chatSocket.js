@@ -213,7 +213,8 @@ module.exports = (io) => {
           (message.chat_id === `auto_${tenantId}` ||
             String(message.chat_id).startsWith('broadcast_'));
         if (!parts.includes(userId) && !isAdminSpecial) return;
-        if (String(message.sender_id) === userId) return;
+        const isAutoChat = String(message.chat_id) === `auto_${tenantId}`;
+        if (String(message.sender_id) === userId && !isAutoChat) return;
 
         await message.update({ is_read: true, read_at: new Date() });
         io.to(ChatService.chatRoom(tenantId, message.chat_id)).emit(

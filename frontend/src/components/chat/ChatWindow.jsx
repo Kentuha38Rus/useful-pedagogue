@@ -130,19 +130,20 @@ const ChatWindow = () => {
 
   useEffect(() => {
     if (!myUserId) return;
+    const isAuto = String(chatId || '').startsWith('auto_');
     messages.forEach((m) => {
       const isIncoming = String(m.sender_id) !== String(myUserId);
       if (
-        isIncoming &&
+        (isIncoming || isAuto) &&
         !m.is_read &&
-        !m.is_system &&
+        (!m.is_system || isAuto) &&
         m.id &&
         !String(m.id).startsWith('local-')
       ) {
         dispatch(markMessageAsRead(m.id));
       }
     });
-  }, [messages, myUserId, dispatch]);
+  }, [messages, myUserId, dispatch, chatId]);
 
   const handleSend = async (text) => {
     if (!otherUserId) {
