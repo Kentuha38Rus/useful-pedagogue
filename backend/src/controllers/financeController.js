@@ -1,4 +1,4 @@
-﻿const { Op } = require('sequelize');
+const { Op } = require('sequelize');
 const {
   FinanceCategory,
   FinanceTransaction,
@@ -17,6 +17,8 @@ const { requireTenant } = require('../utils/helpers');
 const { getTenantTimezone, getZonedNow } = require('../utils/timezone');
 const { getOrCreateCategory, monthBounds, MONTH_RE } = require('../services/financeService');
 const { computeSalaryReport } = require('../services/salaryService');
+const { getFinanceAnalytics } = require('../services/financeAnalyticsService');
+const ExcelJS = require('exceljs');
 
 const toNumber = (value, fallback = 0) => {
   const n = Number(value);
@@ -495,8 +497,172 @@ exports.getSummary = async (req, res, next) => {
   }
 };
 
-// =================== Начисления и оплаты родителей ===================
+exports.getAnalytics = async (req, res, next) => {
+  try {
+    const tid = requireTenant(req);
+    const { from, to } = await resolveRange(tid, req.query);
+    const analytics = await getFinanceAnalytics({
+      tenantId: tid,
+      from,
+      to,
+      branchId: req.query.branchId || null,
+      courseId: req.query.courseId || null,
+      childId: req.query.childId || null,
+    });
+    res.json(analytics);
+  } catch (error) {
+    next(error);
+  }
+};
 
+exports.exportAnalytics = async (req, res, next) => {
+  try {
+    const tid = requireTenant(req);
+    const { from, to } = await resolveRange(tid, req.query);
+    const data = await getFinanceAnalytics({
+      tenantId: tid,
+      from,
+      to,
+      branchId: req.query.branchId || null,
+      courseId: req.query.courseId || null,
+      childId: req.query.childId || null,
+    });
+
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'Juurnal';
+    workbook.created = new Date();
+
+    const styleHeader = (row) => {
+      row.font = { bold: true, color: { argb: 'FFA9C9EA' } };
+      row.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF3F4A56' },
+      };
+      row.alignment = { vertical: 'middle' };
+    };
+    const addSheet = (name, columns, rows) => {
+      const sheet = workbook.addWorksheet(name);
+      sheet.columns = columns;
+      if (rows.length) {
+        styleHeader(sheet.addRow(columns.map((column) => column.header)));
+        rows.forEach((row) => sheet.addRow(row));
+      }
+      sheet.views = [{ state: 'frozen', ySplit: 1 }];
+      return sheet;
+    };
+
+    const summarySheet = workbook.addWorksheet('Сводка');
+    summarySheet.columns = [{ width: 34 }, { width: 20 }];
+    summarySheet.addRow(['Период', `${from} — ${to}`]);
+    summarySheet.addRow(['Доходы', data.totals.income]);
+    summarySheet.addRow(['Расходы', data.totals.expense]);
+    summarySheet.addRow(['Прибыль', data.totals.profit]);
+    summarySheet.addRow(['Начислено детям', data.totals.charged]);
+    summarySheet.addRow(['Оплачено родителями', data.totals.paid]);
+    summarySheet.addRow(['Долг родителей', data.totals.debt]);
+    summarySheet.addRow(['Процент сбора, %', data.totals.collectionRate]);
+    summarySheet.addRow(['Занятий', data.totals.lessons]);
+    summarySheet.addRow(['Детей', data.totals.children]);
+    summarySheet.addRow(['Средний доход с занятия', data.totals.averageLessonIncome]);
+    summarySheet.addRow(['Средний доход с ребёнка', data.totals.averageChildIncome]);
+    summarySheet.addRow(['Не распределено оплат', data.totals.unallocatedPayments]);
+    summarySheet.getColumn(1).font = { bold: true };
+
+    addSheet(
+      'Дети',
+      [
+        { header: 'Ребёнок', key: 'childName', width: 32 },
+        { header: 'Курсов', key: 'courses', width: 10 },
+        { header: 'Занятий', key: 'lessons', width: 10 },
+        { header: 'Начислено', key: 'charged', width: 14 },
+        { header: 'Оплачено', key: 'paid', width: 14 },
+        { header: 'Долг', key: 'debt', width: 14 },
+        { header: 'Не распределено', key: 'unallocated', width: 16 },
+      ],
+      data.byChild
+    );
+
+    addSheet(
+      'Курсы',
+      [
+        { header: 'Курс', key: 'courseName', width: 34 },
+        { header: 'Детей', key: 'children', width: 10 },
+        { header: 'Занятий', key: 'lessons', width: 10 },
+        { header: 'Начислено', key: 'charged', width: 14 },
+        { header: 'Оплачено', key: 'paid', width: 14 },
+        { header: 'Долг', key: 'debt', width: 14 },
+      ],
+      data.byCourse
+    );
+
+    addSheet(
+      'Занятия и оплаты',
+      [
+        { header: 'Дата', key: 'date', width: 12 },
+        { header: 'Время', key: 'startTime', width: 8 },
+        { header: 'Ребёнок', key: 'childName', width: 30 },
+        { header: 'Курс', key: 'courseName', width: 28 },
+        { header: 'Группа', key: 'groupName', width: 24 },
+        { header: 'Посещение', key: 'attendanceLabel', width: 16 },
+        { header: 'Начислено', key: 'charged', width: 14 },
+        { header: 'Оплачено', key: 'paid', width: 14 },
+        { header: 'Долг', key: 'debt', width: 14 },
+        { header: 'Комментарий', key: 'chargeComment', width: 34 },
+      ],
+      data.details
+    );
+
+    addSheet(
+      'Операции',
+      [
+        { header: 'Дата', key: 'date', width: 12 },
+        { header: 'Тип', key: 'type', width: 10 },
+        { header: 'Статья', key: 'categoryName', width: 24 },
+        { header: 'Сумма', key: 'amount', width: 14 },
+        { header: 'Источник', key: 'sourceLabel', width: 20 },
+        { header: 'Ребёнок', key: 'childName', width: 30 },
+        { header: 'Курс', key: 'courseName', width: 28 },
+        { header: 'Филиал', key: 'branchName', width: 20 },
+        { header: 'Комментарий', key: 'comment', width: 40 },
+      ],
+      data.operations
+    );
+
+    addSheet(
+      'Расходы',
+      [
+        { header: 'Статья расхода', key: 'name', width: 34 },
+        { header: 'Сумма', key: 'amount', width: 16 },
+      ],
+      data.byCategory.expense
+    );
+
+    addSheet(
+      'Источники расходов',
+      [
+        { header: 'Источник', key: 'label', width: 30 },
+        { header: 'Сумма', key: 'amount', width: 16 },
+      ],
+      data.bySource
+    );
+
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="finance-analytics.xlsx"'
+    );
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    next(error);
+  }
+};
+
+// =================== Начисления и оплаты родителей ===================
 exports.getDebts = async (req, res, next) => {
   try {
     const tid = requireTenant(req);

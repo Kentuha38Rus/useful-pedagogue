@@ -16,6 +16,7 @@ import api from '../../utils/api';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
+import FinanceDetails from './FinanceDetails';
 
 const COLORS = ['#4f8fc9', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16'];
 
@@ -1188,6 +1189,7 @@ const FinancePage = () => {
 
       <div data-tour="finance-tabs" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
         {tabButton('overview', 'Обзор')}
+        {tabButton('details', 'Детализация')}
         {tabButton('transactions', 'Операции')}
         {tabButton('payments', 'Оплаты родителей')}
         {tabButton('categories', 'Категории')}
@@ -1336,6 +1338,10 @@ const FinancePage = () => {
             </Card>
           )}
         </>
+      )}
+
+      {tab === 'details' && (
+        <FinanceDetails range={range} branchId={branchId} />
       )}
 
       {tab === 'transactions' && (
