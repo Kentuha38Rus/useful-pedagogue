@@ -328,15 +328,29 @@ const FinanceDetails = ({ range, branchId }) => {
       <Card style={{ padding: 16, marginBottom: 16 }}>
         <h3 style={{ marginTop: 0 }}>Дети: начислено, оплачено, долг</h3>
         <div className="table-scroll">
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table
+            style={{
+              width: '100%',
+              borderCollapse: 'collapse',
+              tableLayout: 'fixed',
+            }}
+          >
+            <colgroup>
+              <col style={{ width: '28%' }} />
+              <col style={{ width: '11%' }} />
+              <col style={{ width: '11%' }} />
+              <col style={{ width: '16%' }} />
+              <col style={{ width: '16%' }} />
+              <col style={{ width: '18%' }} />
+            </colgroup>
             <thead>
               <tr>
-                <th>Ребёнок</th>
-                <th>Курсов</th>
-                <th>Занятий</th>
-                <th>Начислено</th>
-                <th>Оплачено</th>
-                <th>Долг</th>
+                <th style={{ textAlign: 'left' }}>Ребёнок</th>
+                <th style={{ textAlign: 'center' }}>Курсов</th>
+                <th style={{ textAlign: 'center' }}>Занятий</th>
+                <th style={{ textAlign: 'right' }}>Начислено</th>
+                <th style={{ textAlign: 'right' }}>Оплачено</th>
+                <th style={{ textAlign: 'right' }}>Долг</th>
               </tr>
             </thead>
             <tbody>
@@ -350,7 +364,7 @@ const FinanceDetails = ({ range, branchId }) => {
                   }
                   style={{ cursor: 'pointer' }}
                 >
-                  <td>
+                  <td style={{ textAlign: 'left' }}>
                     <strong>{child.childName}</strong>
                     {expandedChild === child.childId && (
                       <div style={{ fontSize: 11, color: '#64748b' }}>
@@ -358,11 +372,20 @@ const FinanceDetails = ({ range, branchId }) => {
                       </div>
                     )}
                   </td>
-                  <td>{child.courses}</td>
-                  <td>{child.lessons}</td>
-                  <td>{money(child.charged)} ₽</td>
-                  <td>{money(child.paid)} ₽</td>
-                  <td style={{ color: child.debt > 0 ? '#b91c1c' : '#15803d' }}>
+                  <td style={{ textAlign: 'center' }}>{child.courses}</td>
+                  <td style={{ textAlign: 'center' }}>{child.lessons}</td>
+                  <td style={{ textAlign: 'right' }}>
+                    {money(child.charged)} ₽
+                  </td>
+                  <td style={{ textAlign: 'right' }}>
+                    {money(child.paid)} ₽
+                  </td>
+                  <td
+                    style={{
+                      textAlign: 'right',
+                      color: child.debt > 0 ? '#b91c1c' : '#15803d',
+                    }}
+                  >
                     {money(child.debt)} ₽
                   </td>
                 </tr>
@@ -398,30 +421,53 @@ const FinanceDetails = ({ range, branchId }) => {
           </button>
         )}
         <div className="table-scroll">
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table
+            style={{
+              width: '100%',
+              borderCollapse: 'collapse',
+              tableLayout: 'fixed',
+            }}
+          >
+            <colgroup>
+              <col style={{ width: '9%' }} />
+              <col style={{ width: '17%' }} />
+              <col style={{ width: '19%' }} />
+              <col style={{ width: '16%' }} />
+              <col style={{ width: '12%' }} />
+              <col style={{ width: '9%' }} />
+              <col style={{ width: '9%' }} />
+              <col style={{ width: '9%' }} />
+            </colgroup>
             <thead>
               <tr>
-                <th>Дата</th>
-                <th>Ребёнок</th>
-                <th>Курс</th>
-                <th>Группа</th>
-                <th>Посещение</th>
-                <th>Начислено</th>
-                <th>Оплачено</th>
-                <th>Долг</th>
+                <th style={{ textAlign: 'left' }}>Дата</th>
+                <th style={{ textAlign: 'left' }}>Ребёнок</th>
+                <th style={{ textAlign: 'left' }}>Курс</th>
+                <th style={{ textAlign: 'left' }}>Группа</th>
+                <th style={{ textAlign: 'center' }}>Посещение</th>
+                <th style={{ textAlign: 'right' }}>Начислено</th>
+                <th style={{ textAlign: 'right' }}>Оплачено</th>
+                <th style={{ textAlign: 'right' }}>Долг</th>
               </tr>
             </thead>
             <tbody>
               {visibleDetails.map((row, index) => (
                 <tr key={`${row.chargeId}-${row.lessonId || index}`}>
-                  <td>{row.date || '—'}</td>
-                  <td>{row.childName}</td>
-                  <td>{row.courseName}</td>
-                  <td>{row.groupName}</td>
-                  <td>{row.attendanceLabel}</td>
-                  <td>{money(row.charged)} ₽</td>
-                  <td>{money(row.paid)} ₽</td>
-                  <td style={{ color: row.debt > 0 ? '#b91c1c' : '#15803d' }}>
+                  <td style={{ textAlign: 'left' }}>{row.date || '—'}</td>
+                  <td style={{ textAlign: 'left' }}>{row.childName}</td>
+                  <td style={{ textAlign: 'left' }}>{row.courseName}</td>
+                  <td style={{ textAlign: 'left' }}>{row.groupName}</td>
+                  <td style={{ textAlign: 'center' }}>{row.attendanceLabel}</td>
+                  <td style={{ textAlign: 'right' }}>
+                    {money(row.charged)} ₽
+                  </td>
+                  <td style={{ textAlign: 'right' }}>{money(row.paid)} ₽</td>
+                  <td
+                    style={{
+                      textAlign: 'right',
+                      color: row.debt > 0 ? '#b91c1c' : '#15803d',
+                    }}
+                  >
                     {money(row.debt)} ₽
                   </td>
                 </tr>
@@ -440,26 +486,46 @@ const FinanceDetails = ({ range, branchId }) => {
       <Card style={{ padding: 16 }}>
         <h3 style={{ marginTop: 0 }}>Операции</h3>
         <div className="table-scroll">
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table
+            style={{
+              width: '100%',
+              borderCollapse: 'collapse',
+              tableLayout: 'fixed',
+            }}
+          >
+            <colgroup>
+              <col style={{ width: '9%' }} />
+              <col style={{ width: '7%' }} />
+              <col style={{ width: '17%' }} />
+              <col style={{ width: '10%' }} />
+              <col style={{ width: '16%' }} />
+              <col style={{ width: '21%' }} />
+              <col style={{ width: '20%' }} />
+            </colgroup>
             <thead>
               <tr>
-                <th>Дата</th>
-                <th>Тип</th>
-                <th>Статья</th>
-                <th>Сумма</th>
-                <th>Источник</th>
-                <th>Ребёнок / курс</th>
-                <th>Комментарий</th>
+                <th style={{ textAlign: 'left' }}>Дата</th>
+                <th style={{ textAlign: 'center' }}>Тип</th>
+                <th style={{ textAlign: 'left' }}>Статья</th>
+                <th style={{ textAlign: 'right' }}>Сумма</th>
+                <th style={{ textAlign: 'left' }}>Источник</th>
+                <th style={{ textAlign: 'left' }}>Ребёнок / курс</th>
+                <th style={{ textAlign: 'left' }}>Комментарий</th>
               </tr>
             </thead>
             <tbody>
               {(data?.operations || []).slice(0, 200).map((operation) => (
                 <tr key={operation.id}>
-                  <td>{operation.date}</td>
-                  <td>{operation.type === 'income' ? 'Доход' : 'Расход'}</td>
-                  <td>{operation.categoryName}</td>
+                  <td style={{ textAlign: 'left' }}>{operation.date}</td>
+                  <td style={{ textAlign: 'center' }}>
+                    {operation.type === 'income' ? 'Доход' : 'Расход'}
+                  </td>
+                  <td style={{ textAlign: 'left' }}>
+                    {operation.categoryName}
+                  </td>
                   <td
                     style={{
+                      textAlign: 'right',
                       color:
                         operation.type === 'income' ? '#15803d' : '#b91c1c',
                       fontWeight: 600,
@@ -468,13 +534,15 @@ const FinanceDetails = ({ range, branchId }) => {
                     {operation.type === 'income' ? '+' : '−'}
                     {money(operation.amount)} ₽
                   </td>
-                  <td>{operation.sourceLabel}</td>
-                  <td>
+                  <td style={{ textAlign: 'left' }}>{operation.sourceLabel}</td>
+                  <td style={{ textAlign: 'left' }}>
                     {[operation.childName, operation.courseName]
                       .filter(Boolean)
                       .join(' · ') || '—'}
                   </td>
-                  <td>{operation.comment || '—'}</td>
+                  <td style={{ textAlign: 'left' }}>
+                    {operation.comment || '—'}
+                  </td>
                 </tr>
               ))}
             </tbody>

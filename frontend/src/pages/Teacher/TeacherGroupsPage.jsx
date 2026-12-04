@@ -45,13 +45,16 @@ const TeacherGroupsPage = () => {
   const fetchGroups = async () => {
     try {
       const res = await api.get('/groups/teacher');
-      setGroups(res.data || []);
+      const list = res.data || [];
+      setGroups(list);
+      // Сразу открываем календарь первой группы — без промежуточного списка.
+      if (list.length > 0) await fetchGroupDetails(list[0].id, list);
     } catch (err) {
       console.error(err);
     }
   };
 
-  const fetchGroupDetails = async (groupId) => {
+  const fetchGroupDetails = async (groupId, groupList = groups) => {
     setLoading(true);
     setMessage('');
     try {
@@ -59,7 +62,7 @@ const TeacherGroupsPage = () => {
         api.get(`/groups/${groupId}/children`),
         api.get(`/schedule/group/${groupId}`),
       ]);
-      const group = groups.find((item) => item.id === groupId) || null;
+      const group = groupList.find((item) => item.id === groupId) || null;
       const lessonList = lessonsRes.data || [];
       setChildren(childrenRes.data || []);
       setLessons(lessonList);
@@ -165,49 +168,30 @@ const TeacherGroupsPage = () => {
           <PhosphorIcon name="usersThree" size={28} />
           <h1>Управление группами</h1>
         </div>
-        {selectedGroup && (
-          <button
-            type="button"
-            className={styles.backBtn}
-            onClick={() => setSelectedGroup(null)}
-          >
-            <PhosphorIcon
-              name="caretRight"
-              size={16}
-              style={{ transform: 'rotate(180deg)' }}
-            />
-            К группам
-          </button>
+        {groups.length > 0 && (
+          <label className={styles.groupSelect}>
+            <span>Группа</span>
+            <select
+              value={selectedGroup?.id || ''}
+              onChange={(event) => fetchGroupDetails(event.target.value)}
+              disabled={loading}
+            >
+              {groups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.name}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
       </div>
 
-      {!selectedGroup && (
-        <div className={styles.groupsList}>
-          {groups.map((group) => (
-            <Card
-              key={group.id}
-              className={styles.groupCard}
-              onClick={() => fetchGroupDetails(group.id)}
-            >
-              <div className={styles.groupTop}>
-                <span className={styles.groupIcon}>
-                  <PhosphorIcon name="users" size={24} />
-                </span>
-                <div>
-                  <h3>{group.name}</h3>
-                  <p>{group.course?.name || 'Курс не указан'}</p>
-                </div>
-              </div>
-              <div className={styles.groupMeta}>
-                <span>Учеников: {group.children?.length || 0}</span>
-                <PhosphorIcon name="caretRight" size={16} />
-              </div>
-            </Card>
-          ))}
-          {groups.length === 0 && (
-            <Card className={styles.emptyCard}>Групп пока нет</Card>
-          )}
-        </div>
+      {groups.length === 0 && (
+        <Card className={styles.emptyCard}>Групп пока нет</Card>
+      )}
+
+      {loading && !selectedGroup && (
+        <div className={styles.loading}>Загружаем календарь...</div>
       )}
 
       {selectedGroup && (
