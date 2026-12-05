@@ -61,9 +61,6 @@ const SalaryPage = () => {
         const present = d.presentStudents && d.presentStudents.length
           ? d.presentStudents.map(escapeHtml).join(', ')
           : '—';
-        const late = d.lateStudents && d.lateStudents.length
-          ? d.lateStudents.map(escapeHtml).join(', ')
-          : '—';
         const absent = d.absentStudents && d.absentStudents.length
           ? d.absentStudents.map(escapeHtml).join(', ')
           : '—';
@@ -75,7 +72,6 @@ const SalaryPage = () => {
             <td>${escapeHtml(d.courseName)}</td>
             <td style="text-align:right">${escapeHtml(d.price)}</td>
             <td>${present}</td>
-            <td>${late}</td>
             <td>${absent}</td>
             <td style="text-align:right">${Number(d.salary || 0).toFixed(2)}</td>
           </tr>
@@ -145,7 +141,6 @@ const SalaryPage = () => {
               <th>Курс</th>
               <th style="width:60px; text-align:right">Цена</th>
               <th>Присутствовали</th>
-              <th>Опоздали</th>
               <th>Отсутствовали</th>
               <th style="width:70px; text-align:right">Зарплата</th>
             </tr>
@@ -409,18 +404,12 @@ const SalaryPage = () => {
                                         ✅ {d.presentStudents.join(', ')}
                                       </div>
                                     )}
-                                    {d.lateStudents && d.lateStudents.length > 0 && (
-                                      <div style={{ color: '#e67e22' }}>
-                                        ⏰ {d.lateStudents.join(', ')}
-                                      </div>
-                                    )}
                                     {d.absentStudents && d.absentStudents.length > 0 && (
                                       <div style={{ color: '#c0392b' }}>
                                         ❌ {d.absentStudents.join(', ')}
                                       </div>
                                     )}
                                     {(!d.presentStudents || d.presentStudents.length === 0) &&
-                                      (!d.lateStudents || d.lateStudents.length === 0) &&
                                       (!d.absentStudents || d.absentStudents.length === 0) && (
                                         <span style={{ color: '#999' }}>не отмечено</span>
                                       )}

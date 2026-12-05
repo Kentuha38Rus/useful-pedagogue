@@ -82,15 +82,11 @@ async function computeSalaryReport(tenantId, from, to) {
       const presentStudents = atts
         .filter((a) => a.status === 'present')
         .map((a) => (a.child ? a.child.name : '—'));
-      const lateStudents = atts
-        .filter((a) => a.status === 'late')
-        .map((a) => (a.child ? a.child.name : '—'));
       const absentStudents = atts
         .filter((a) => a.status === 'absent')
         .map((a) => (a.child ? a.child.name : '—'));
 
       const present = presentStudents.length;
-      const late = lateStudents.length;
       const absent = absentStudents.length;
 
       if (present === 0) continue;
@@ -126,10 +122,8 @@ async function computeSalaryReport(tenantId, from, to) {
         branchName: branchName || 'Без филиала',
         price,
         presentCount: present,
-        lateCount: late,
         absentCount: absent,
         presentStudents,
-        lateStudents,
         absentStudents,
         revenue: lessonRevenue,
         salary: lessonSalary,

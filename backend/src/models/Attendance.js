@@ -12,7 +12,7 @@ module.exports = (sequelize) => {
       allowNull: false,
     },
     status: {
-      type: DataTypes.ENUM('present', 'absent', 'late'),
+      type: DataTypes.ENUM('present', 'absent'),
       allowNull: false,
       defaultValue: 'absent',
     },

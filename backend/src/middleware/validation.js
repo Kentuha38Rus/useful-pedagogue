@@ -109,7 +109,7 @@ const schemas = {
     attendances: Joi.array().items(
       Joi.object({
         childId: Joi.string().uuid().required(),
-        status: Joi.string().valid('present', 'absent', 'late').required(),
+        status: Joi.string().valid('present', 'absent').required(),
       })
     ).min(1).required(),
   }),

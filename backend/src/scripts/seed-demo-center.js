@@ -534,7 +534,7 @@ function attendanceStatus(childKey, lessonIndex) {
   const value = (base + lessonIndex * 11) % 100;
   if (value < 82) return 'present';
   if (value < 92) return 'absent';
-  return 'late';
+  return 'present';
 }
 
 function topicFor(courseKey, index) {

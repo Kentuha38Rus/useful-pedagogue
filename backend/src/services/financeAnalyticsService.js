@@ -31,7 +31,6 @@ const fullName = (person) =>
 
 const ATTENDANCE_LABELS = {
   present: 'Присутствовал',
-  late: 'Опоздал',
   absent: 'Отсутствовал',
 };
 
@@ -67,7 +66,7 @@ function splitChargeByLessons(charge, lessons, attendanceByLesson) {
   } else {
     targetLessons = lessons.filter((lesson) => {
       const status = attendanceByLesson.get(String(lesson.id));
-      return status === 'present' || status === 'late';
+      return status === 'present';
     });
   }
 

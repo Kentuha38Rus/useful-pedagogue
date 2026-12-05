@@ -17,7 +17,6 @@ const todayKey = () => {
 
 const STATUS_OPTIONS = [
   { value: 'present', label: 'Был', icon: 'checkCircle' },
-  { value: 'late', label: 'Опоздал', icon: 'clock' },
   { value: 'absent', label: 'Нет', icon: 'xCircle' },
 ];
 

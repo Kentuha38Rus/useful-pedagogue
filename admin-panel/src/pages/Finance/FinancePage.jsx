@@ -416,7 +416,6 @@ const CategoryModal = ({ category, onClose, onSaved }) => {
 
 const ATTENDANCE_LABELS = {
   present: 'присутствовал',
-  late: 'опоздал',
   absent: 'отсутствовал',
 };
 
@@ -439,9 +438,6 @@ const lessonStatusStyle = (lesson) => {
   }
   if (lesson.status === 'present') {
     return { background: '#dcfce7', color: '#166534', border: '1px solid #86efac' };
-  }
-  if (lesson.status === 'late') {
-    return { background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d' };
   }
   if (lesson.status === 'absent') {
     return { background: '#fee2e2', color: '#991b1b', border: '1px solid #fca5a5' };
@@ -483,7 +479,7 @@ const ChildCalendarModal = ({ childId, childName, period, onClose, onSaved }) =>
       (data?.lessons || []).filter(
         (lesson) =>
           !lesson.isCancelled &&
-          (lesson.status === 'present' || lesson.status === 'late')
+          lesson.status === 'present'
       ),
     [data]
   );
@@ -611,7 +607,6 @@ const ChildCalendarModal = ({ childId, childName, period, onClose, onSaved }) =>
   th { background: #f1f5f9; }
   .right { text-align: right; }
   .status-present { background: #dcfce7; }
-  .status-late { background: #fef3c7; }
   .status-absent { background: #fee2e2; }
   .status-none { color: #64748b; }
   .totals { display: flex; gap: 20px; margin: 8px 0 0; font-size: 13px; }

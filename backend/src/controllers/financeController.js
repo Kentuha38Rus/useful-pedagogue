@@ -864,7 +864,7 @@ exports.generateCharges = async (req, res, next) => {
 
       const attendedByChild = new Map();
       for (const row of attendances) {
-        if (row.status !== 'present' && row.status !== 'late') continue;
+        if (row.status !== 'present') continue;
         attendedByChild.set(
           row.childId,
           (attendedByChild.get(row.childId) || 0) + 1
@@ -1162,7 +1162,7 @@ exports.createManualDebt = async (req, res, next) => {
     const attendance = await Attendance.findOne({
       where: { tenantId: tid, childId, lessonId },
     });
-    if (!attendance || !['present', 'late'].includes(attendance.status)) {
+    if (!attendance || attendance.status !== 'present') {
       return res.status(400).json({
         message: 'Сначала преподаватель должен отметить посещение этого занятия',
       });
