@@ -3,14 +3,17 @@
 /**
  * Полная очистка операционных данных центра.
  *
- * Сохраняются ТОЛЬКО:
+ * Сохраняются:
  *   - Users (все пользователи);
  *   - Children (все дети);
+ *   - Groups и Courses;
+ *   - ChildGroups (связи детей с группами);
+ *   - branches (филиалы, на которые ссылаются группы);
  *   - tenants (без них пользователи и дети потеряют привязку);
  *   - SequelizeMeta (служебная таблица миграций).
  *
- * Удаляется: группы, курсы, занятия, посещаемость, связи детей с группами,
- * филиалы, финансы, имущество, чаты, уведомления и push-подписки.
+ * Удаляется: занятия, посещаемость, ответы на занятия, финансы, имущество,
+ * чаты, уведомления и push-подписки.
  *
  * Запуск:
  *   --dry-run  — только показать количество строк;
@@ -22,7 +25,16 @@
 
 const { sequelize } = require('../models');
 
-const KEEP = ['Users', 'Children', 'tenants', 'SequelizeMeta'];
+const KEEP = [
+  'Users',
+  'Children',
+  'Groups',
+  'Courses',
+  'ChildGroups',
+  'branches',
+  'tenants',
+  'SequelizeMeta',
+];
 
 // Порядок важен из-за внешних ключей.
 const DELETE_ORDER = [
@@ -41,11 +53,7 @@ const DELETE_ORDER = [
   'finance_transactions',
   'finance_categories',
   'Attendances',
-  'ChildGroups',
   'Lessons',
-  'Groups',
-  'Courses',
-  'branches',
 ];
 
 const tableCount = async (table) => {
@@ -119,7 +127,7 @@ async function main() {
     const after = {};
     for (const table of KEEP) after[table] = await tableCount(table);
 
-    for (const table of ['Users', 'Children', 'tenants']) {
+    for (const table of KEEP) {
       if (Number(before[table]) !== Number(after[table])) {
         throw new Error(
           `Откат: изменилось количество ${table}: ${before[table]} → ${after[table]}`
