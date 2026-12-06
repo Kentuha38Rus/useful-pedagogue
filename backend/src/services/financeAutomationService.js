@@ -270,6 +270,9 @@ async function syncTeacherSalary({ tenantId, period, teacherId, createdBy }) {
   const bounds = monthBounds(period);
   if (!bounds) return { created: 0, updated: 0, skipped: 0, total: 0 };
 
+  const timezone = await getTenantTimezone(tenantId);
+  const salaryDate = getZonedNow(timezone).date;
+
   const report = await computeSalaryReport(
     tenantId,
     bounds.from,
@@ -321,8 +324,13 @@ async function syncTeacherSalary({ tenantId, period, teacherId, createdBy }) {
         (branch) => branch.branchId === existing.branchId
       );
       if (index >= 0) {
-        if (Math.abs(pending[index].amount - toMoney(existing.amount)) >= 1) {
+        const amountChanged =
+          Math.abs(pending[index].amount - toMoney(existing.amount)) >= 1;
+        const dateChanged =
+          String(existing.occurredAt).slice(0, 10) !== salaryDate;
+        if (amountChanged || dateChanged) {
           existing.amount = pending[index].amount;
+          existing.occurredAt = salaryDate;
           existing.sourceId = teacher.teacherId;
           await existing.save();
           updated += 1;
@@ -342,6 +350,7 @@ async function syncTeacherSalary({ tenantId, period, teacherId, createdBy }) {
       if (index >= 0) {
         existing.branchId = pending[index].branchId;
         existing.sourceId = teacher.teacherId;
+        existing.occurredAt = salaryDate;
         await existing.save();
         updated += 1;
         pending.splice(index, 1);
@@ -358,7 +367,7 @@ async function syncTeacherSalary({ tenantId, period, teacherId, createdBy }) {
       type: 'expense',
       categoryId: category.id,
       amount: branch.amount,
-      occurredAt: bounds.to,
+      occurredAt: salaryDate,
       method: 'other',
       comment: `Зарплата: ${teacher.teacherName} за ${period}${
         branch.branchName ? ` (${branch.branchName})` : ''
