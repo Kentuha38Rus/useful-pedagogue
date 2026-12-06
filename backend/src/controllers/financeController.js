@@ -417,6 +417,7 @@ exports.getSummary = async (req, res, next) => {
     let income = 0;
     let expense = 0;
     const monthly = new Map();
+    const daily = new Map();
     const byCategory = { income: new Map(), expense: new Map() };
     const byBranch = new Map();
 
@@ -433,6 +434,14 @@ exports.getSummary = async (req, res, next) => {
       const monthRow = monthly.get(month);
       if (tx.type === 'income') monthRow.income += amount;
       else monthRow.expense += amount;
+
+      const dayKey = String(tx.occurredAt).slice(0, 10);
+      if (!daily.has(dayKey)) {
+        daily.set(dayKey, { date: dayKey, income: 0, expense: 0 });
+      }
+      const dayRow = daily.get(dayKey);
+      if (tx.type === 'income') dayRow.income += amount;
+      else dayRow.expense += amount;
 
       const categoryKey = tx.categoryId || 'none';
       const categoryMap = byCategory[tx.type];
