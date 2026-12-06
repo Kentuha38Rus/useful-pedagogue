@@ -2,24 +2,37 @@ import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { login } from '../../store/slices/authSlice';
+import api from '../../utils/api';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import Card from '../../components/common/Card';
 import EyeIcon from '../../components/common/EyeIcon';
 import brandLogo from '../../assets/images/brand-logo.webp';
 
+const appBase = String(import.meta.env.VITE_APP_URL || 'https://app.juurnal.ru').replace(/\/$/, '');
+const privacyUrl = `${appBase}/privacy-policy`;
+
 const LoginPage = () => {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { loginLoading, error } = useSelector((state) => state.auth);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!accepted) return;
     try {
-      await dispatch(login({ identifier, password })).unwrap();
+      const user = await dispatch(login({ identifier, password })).unwrap();
+      if (user && !user.hasConsented) {
+        try {
+          await api.post('/auth/consent', { agreedToPush: false });
+        } catch (err) {
+          console.warn('Admin consent record failed:', err.message);
+        }
+      }
       // Редирект сразу после успешного входа
       navigate('/', { replace: true });
     } catch (err) {
@@ -109,7 +122,41 @@ const LoginPage = () => {
             </button>
           </div>
           {error && <div style={errorStyle}>{error}</div>}
-          <Button type="submit" variant="primary" disabled={loginLoading}>
+          <label
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: 8,
+              margin: '4px 0 14px',
+              color: '#475569',
+              fontSize: 12.5,
+              lineHeight: 1.45,
+              cursor: 'pointer',
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={accepted}
+              onChange={(e) => setAccepted(e.target.checked)}
+              style={{ marginTop: 2, accentColor: '#4A90E2' }}
+            />
+            <span>
+              Я принимаю условия{' '}
+              <a
+                href={privacyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: '#4A90E2' }}
+              >
+                Политики конфиденциальности
+              </a>
+            </span>
+          </label>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={loginLoading || !accepted}
+          >
             {loginLoading ? 'Загрузка...' : 'Войти'}
           </Button>
         </form>

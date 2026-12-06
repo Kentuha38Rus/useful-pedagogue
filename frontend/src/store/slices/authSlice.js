@@ -202,6 +202,12 @@ const authSlice = createSlice({
         }
       }
     },
+    markConsented: (state) => {
+      if (state.user) {
+        state.user = { ...state.user, hasConsented: true };
+        cacheUser(state.user);
+      }
+    },
     setUser: (state, action) => {
       applyUserToState(state, action.payload);
       cacheUser(action.payload);
@@ -305,6 +311,7 @@ export const {
   updateChild,
   removeChild,
   updateSettings,
+  markConsented,
   setUser,
   clearAuth,
   refreshImpersonation,

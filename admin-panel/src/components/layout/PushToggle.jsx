@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import PhosphorIcon from '../common/PhosphorIcon';
+import api from '../../utils/api';
 import {
   subscribeAdminPush,
   unsubscribeAdminPush,
@@ -78,6 +79,7 @@ const PushToggle = () => {
 
     try {
       if (next) {
+        await api.post('/auth/consent', { agreedToPush: true });
         const result = await subscribeAdminPush();
         if (!result.ok) {
           setEnabled(false);
@@ -86,6 +88,7 @@ const PushToggle = () => {
         }
         setEnabled(true);
       } else {
+        await api.post('/auth/consent', { agreedToPush: false });
         const result = await unsubscribeAdminPush();
         await deleteAdminPushSubscriptionOnServer(result.endpoint || null);
         setEnabled(false);

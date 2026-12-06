@@ -24,10 +24,17 @@ const FinanceCategory = require('./FinanceCategory')(sequelize, Sequelize.DataTy
 const FinanceTransaction = require('./FinanceTransaction')(sequelize, Sequelize.DataTypes);
 const FinanceCharge = require('./FinanceCharge')(sequelize, Sequelize.DataTypes);
 const FinancePayment = require('./FinancePayment')(sequelize, Sequelize.DataTypes);
+const UserConsent = require('./UserConsent')(sequelize, Sequelize.DataTypes);
 
 // ---- Связь с тенантом (для всех доменных сущностей) ----
 Tenant.hasMany(User, { foreignKey: 'tenantId', as: 'users' });
 User.belongsTo(Tenant, { foreignKey: 'tenantId', as: 'tenant' });
+
+// Электронные согласия: пользователь -> история согласий
+User.hasMany(UserConsent, { foreignKey: 'userId', as: 'consents' });
+UserConsent.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+Tenant.hasMany(UserConsent, { foreignKey: 'tenantId', as: 'userConsents' });
+UserConsent.belongsTo(Tenant, { foreignKey: 'tenantId', as: 'tenant' });
 
 Tenant.hasMany(Child, { foreignKey: 'tenantId', as: 'children' });
 Child.belongsTo(Tenant, { foreignKey: 'tenantId', as: 'tenant' });
@@ -209,6 +216,7 @@ const db = {
   FinanceTransaction,
   FinanceCharge,
   FinancePayment,
+  UserConsent,
 };
 
 Object.keys(db).forEach((modelName) => {

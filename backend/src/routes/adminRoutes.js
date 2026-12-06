@@ -27,6 +27,9 @@ router.patch('/users/:id', AdminController.updateUser);
 router.post('/users', AdminController.createUser);
 router.delete('/users/:id', AdminController.deleteUser);
 
+// Электронные согласия (152-ФЗ)
+router.get('/consents', AdminController.getConsents);
+
 // Дети и группы (специальные маршруты — до /groups/:id)
 router.get('/children/available', AdminController.getAvailableChildren);
 router.post('/groups/add-child', AdminController.addChildToGroup);

@@ -1,5 +1,5 @@
 const webpush = require('web-push');
-const { PushSubscription } = require('../models');
+const { PushSubscription, User } = require('../models');
 
 const publicVapidKey = process.env.VAPID_PUBLIC_KEY;
 const privateVapidKey = process.env.VAPID_PRIVATE_KEY;
@@ -40,6 +40,12 @@ class NotificationService {
   }
 
   static async sendToUser(userId, tenantId, payload) {
+    const allowed = await User.findOne({
+      where: { id: userId, tenantId, hasConsented: true },
+      attributes: ['id'],
+    });
+    if (!allowed) return [];
+
     const subs = await PushSubscription.findAll({
       where: { user_id: userId, tenant_id: tenantId },
     });
@@ -49,8 +55,16 @@ class NotificationService {
 
   static async sendToUsers(userIds, tenantId, payload) {
     if (!userIds || !userIds.length) return [];
+
+    const allowedUsers = await User.findAll({
+      where: { id: userIds, tenantId, hasConsented: true },
+      attributes: ['id'],
+    });
+    const allowedIds = allowedUsers.map((user) => user.id);
+    if (!allowedIds.length) return [];
+
     const subs = await PushSubscription.findAll({
-      where: { user_id: userIds, tenant_id: tenantId },
+      where: { user_id: allowedIds, tenant_id: tenantId },
     });
     if (!subs.length) return [];
     return this.sendPushNotifications(subs, payload);

@@ -1,6 +1,7 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const authController = require('../controllers/authController');
+const auth = require('../middleware/auth');
 const validate = require('../middleware/validation');
 const router = express.Router();
 
@@ -22,6 +23,7 @@ const registerLimiter = rateLimit({
 
 router.post('/register', registerLimiter, validate('register'), authController.register);
 router.post('/login', loginLimiter, validate('login'), authController.login);
+router.post('/consent', auth, authController.consent);
 router.post('/refresh', validate('refresh'), authController.refresh);
 router.post('/logout', validate('logout'), authController.logout);
 

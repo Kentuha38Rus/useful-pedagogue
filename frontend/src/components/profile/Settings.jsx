@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { updateSettings } from '../../store/slices/authSlice';
+import api from '../../utils/api';
 import Card from '../common/Card';
 import {
   requestNotificationPermission,
@@ -136,9 +137,12 @@ const Settings = () => {
           return;
         }
 
+        await api.post('/auth/consent', { agreedToPush: true });
+
         setPushEnabled(true);
         dispatch(updateSettings({ pushEnabled: true }));
       } else {
+        await api.post('/auth/consent', { agreedToPush: false });
         const result = await unsubscribePush();
         await deletePushSubscriptionOnServer(result.endpoint || null);
         setPushEnabled(false);

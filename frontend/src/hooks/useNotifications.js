@@ -17,6 +17,7 @@ const useNotifications = () => {
     const userId = user?.id;
     if (!userId) return;
     if (user?.role === 'platform_admin') return;
+    if (user?.hasConsented !== true) return;
     if (settings?.pushEnabled === false) return;
 
     // Проверяем, дал ли пользователь разрешение в браузере
@@ -33,7 +34,7 @@ const useNotifications = () => {
     } catch (e) {
       console.warn('[push] background sync error:', e);
     }
-  }, [user?.id, user?.role, settings?.pushEnabled]);
+  }, [user?.id, user?.role, user?.hasConsented, settings?.pushEnabled]);
 
   // 1. Первичная подписка при входе
   useEffect(() => {

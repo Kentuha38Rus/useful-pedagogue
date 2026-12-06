@@ -29,6 +29,7 @@ exports.getMe = async (req, res, next) => {
 
     res.json({
       ...userData,
+      hasConsented: Boolean(user.hasConsented),
       tenantId: effectiveTenant?.id || userData.tenantId,
       tenantSlug: effectiveTenant?.slug || null,
       tenantName: effectiveTenant?.name || null,

@@ -17,6 +17,7 @@ const TITLES = {
   '/inventory': 'Имущество',
   '/finance': 'Финансы',
   '/settings': 'Настройки',
+  '/consents': 'Реестр согласий',
   '/training': 'Обучение',
 };
 

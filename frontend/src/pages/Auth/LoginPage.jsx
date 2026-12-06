@@ -111,6 +111,26 @@ const LoginPage = () => {
         <p className={styles.link}>
           Забыли пароль? Обратитесь к администратору вашего центра.
         </p>
+        <p
+          style={{
+            margin: '14px 0 0',
+            color: '#64748b',
+            fontSize: 11.5,
+            lineHeight: 1.45,
+            textAlign: 'center',
+          }}
+        >
+          Входя в систему, вы подтверждаете, что ваш Детский центр оформил все
+          необходимые согласия. Подробнее:{' '}
+          <a
+            href="/privacy-policy"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: '#2f6fb0' }}
+          >
+            Политика конфиденциальности
+          </a>
+        </p>
       </Card>
     </div>
   );

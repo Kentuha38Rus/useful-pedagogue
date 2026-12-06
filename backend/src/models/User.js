@@ -48,6 +48,11 @@ module.exports = (sequelize) => {
       allowNull: false,
       defaultValue: {},
     },
+    hasConsented: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
   }, {
     timestamps: true,
     hooks: {

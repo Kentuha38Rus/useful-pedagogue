@@ -11,6 +11,7 @@ const {
   Message,
   Notification,
   LessonResponse,
+  UserConsent,
   Tenant,
   sequelize,
 } = require('../models');
@@ -871,8 +872,28 @@ class AdminController {
     }
   }
 
-  static async getUserDetails(req, res, next) {
+  // ----- Реестр электронных согласий -----
+  static async getConsents(req, res, next) {
     try {
+      const tid = requireTenant(req);
+      const consents = await UserConsent.findAll({
+        where: { tenantId: tid },
+        include: [
+          {
+            model: User,
+            as: 'user',
+            attributes: ['id', 'name', 'role', 'username'],
+          },
+        ],
+        order: [['createdAt', 'DESC']],
+      });
+      res.status(200).json(consents);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async getUserDetails(req, res, next) {    try {
       const tid = requireTenant(req);
       const { id } = req.params;
       const user = await User.findOne({

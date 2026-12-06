@@ -10,6 +10,8 @@ import './utils/installPrompt';
 import BottomNav from './components/navigation/BottomNav';
 import Header from './components/navigation/Header';
 import LoginPage from './pages/Auth/LoginPage';
+import PrivacyPolicy from './pages/PrivacyPolicy/PrivacyPolicy';
+import ConsentModal from './components/consent/ConsentModal';
 import PrivateRoute from './components/common/PrivateRoute';
 
 import './App.scss';
@@ -38,8 +40,8 @@ const PageLoader = () => (
   </div>
 );
 
-// Только логин публичный. Корень теперь редиректит.
-const PUBLIC_PATHS = ['/login'];
+// Публичные страницы: вход и политика конфиденциальности.
+const PUBLIC_PATHS = ['/login', '/privacy-policy'];
 
 function App() {
   const dispatch = useDispatch();
@@ -102,6 +104,7 @@ function App() {
     return (
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     );
@@ -157,6 +160,7 @@ function App() {
         </Suspense>
       </main>
       <BottomNav />
+      {isAuthenticated && user && !user.hasConsented && <ConsentModal />}
     </div>
   );
 }

@@ -30,6 +30,7 @@ const Sidebar = ({ isOpen = false, onNavigate }) => {
     { to: '/salary', label: 'Зарплата', icon: 'money' },
     { to: '/chats', label: 'Чаты', icon: 'chatsCircle', badge: unreadTotal },
     { to: '/settings', label: 'Настройки', icon: 'gearSix' },
+    { to: '/consents', label: 'Реестр согласий', icon: 'checkCircle' },
     { to: '/training', label: 'Обучение', icon: 'graduationCap' },
   ];
 
