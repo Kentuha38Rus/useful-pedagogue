@@ -22,6 +22,7 @@ router.delete('/transactions/:id', financeController.deleteTransaction);
 router.get('/summary', financeController.getSummary);
 router.get('/analytics', financeController.getAnalytics);
 router.get('/analytics/export', financeController.exportAnalytics);
+router.get('/day', financeController.getDayOverview);
 
 // Начисления и оплаты родителей
 router.get('/debts', financeController.getDebts);

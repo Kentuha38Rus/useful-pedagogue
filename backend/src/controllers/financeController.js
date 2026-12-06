@@ -483,6 +483,14 @@ exports.getSummary = async (req, res, next) => {
         income: Array.from(byCategory.income.values()).sort(sortDesc),
         expense: Array.from(byCategory.expense.values()).sort(sortDesc),
       },
+      daily: Array.from(daily.values())
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map((row) => ({
+          ...row,
+          income: toMoney(row.income),
+          expense: toMoney(row.expense),
+          profit: toMoney(row.income - row.expense),
+        })),
       byBranch: Array.from(byBranch.values())
         .map((row) => ({
           ...row,
@@ -657,6 +665,114 @@ exports.exportAnalytics = async (req, res, next) => {
     );
     await workbook.xlsx.write(res);
     res.end();
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.getDayOverview = async (req, res, next) => {
+  try {
+    const tid = requireTenant(req);
+    const date = dateOnly(req.query.date);
+    if (!date) return res.status(400).json({ message: 'Укажите дату' });
+    const { branchId } = req.query;
+
+    const txWhere = { tenantId: tid, occurredAt: date };
+    if (branchId) txWhere.branchId = branchId;
+
+    const transactions = await FinanceTransaction.findAll({
+      where: txWhere,
+      include: [
+        { model: FinanceCategory, as: 'category', attributes: ['id', 'name', 'type'] },
+        { model: Branch, as: 'branch', attributes: ['id', 'name'] },
+        { model: User, as: 'author', attributes: ['id', 'name'] },
+      ],
+      order: [['createdAt', 'ASC']],
+    });
+
+    const groupWhere = { tenantId: tid };
+    if (branchId) groupWhere.branchId = branchId;
+
+    const lessons = await Lesson.findAll({
+      where: { tenantId: tid, date },
+      include: [
+        {
+          model: Group,
+          as: 'group',
+          where: groupWhere,
+          required: true,
+          include: [
+            { model: Course, as: 'course', attributes: ['id', 'name', 'price'] },
+            { model: Branch, as: 'branch', attributes: ['id', 'name'] },
+            { model: User, as: 'teacher', attributes: ['id', 'name'] },
+          ],
+        },
+        {
+          model: Attendance,
+          as: 'attendances',
+          include: [{ model: Child, as: 'child', attributes: ['id', 'name', 'surname'] }],
+        },
+      ],
+      order: [['startTime', 'ASC']],
+    });
+
+    const lessonRows = lessons.map((lesson) => {
+      const attendances = lesson.attendances || [];
+      const present = attendances.filter((a) => a.status === 'present');
+      const absent = attendances.filter((a) => a.status === 'absent');
+      const price = toMoney(
+        lesson.priceSnapshot !== null && lesson.priceSnapshot !== undefined
+          ? lesson.priceSnapshot
+          : lesson.group?.course?.price
+      );
+      const revenue = toMoney(present.length * price);
+      return {
+        id: lesson.id,
+        date: lesson.date,
+        startTime: lesson.startTime,
+        endTime: lesson.endTime,
+        topic: lesson.topic,
+        isCancelled: Boolean(lesson.is_cancelled),
+        groupId: lesson.group?.id,
+        groupName: lesson.group?.name || 'Без группы',
+        courseName: lesson.group?.course?.name || 'Курс не указан',
+        branchName: lesson.group?.branch?.name || 'Без филиала',
+        teacherName: lesson.group?.teacher?.name || '—',
+        price,
+        revenue,
+        presentCount: present.length,
+        absentCount: absent.length,
+        students: attendances.map((attendance) => ({
+          id: attendance.child?.id,
+          name: [attendance.child?.surname, attendance.child?.name]
+            .filter(Boolean)
+            .join(' ') || 'Ребёнок',
+          status: attendance.status,
+        })),
+      };
+    });
+
+    const income = toMoney(
+      transactions.filter((tx) => tx.type === 'income').reduce((sum, tx) => sum + toMoney(tx.amount), 0)
+    );
+    const expense = toMoney(
+      transactions.filter((tx) => tx.type === 'expense').reduce((sum, tx) => sum + toMoney(tx.amount), 0)
+    );
+
+    res.json({
+      date,
+      totals: { income, expense, profit: toMoney(income - expense) },
+      transactions: transactions.map((tx) => ({
+        id: tx.id,
+        type: tx.type,
+        amount: toMoney(tx.amount),
+        categoryName: tx.category?.name || 'Без категории',
+        branchName: tx.branch?.name || 'Без филиала',
+        comment: tx.comment || null,
+        authorName: tx.author?.name || null,
+      })),
+      lessons: lessonRows,
+    });
   } catch (error) {
     next(error);
   }

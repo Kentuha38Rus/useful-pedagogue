@@ -8,6 +8,15 @@ module.exports = {
   async up(queryInterface) {
     const q = queryInterface.sequelize;
 
+    // На свежей базе enum уже создан без late — миграция ничего не делает.
+    const [labels] = await q.query(
+      `SELECT e.enumlabel
+         FROM pg_enum e
+         JOIN pg_type t ON t.oid = e.enumtypid
+        WHERE t.typname = 'enum_Attendances_status'`
+    );
+    if (!labels.some((row) => row.enumlabel === 'late')) return;
+
     await q.query(
       `UPDATE "Attendances" SET status = 'present' WHERE status = 'late'`
     );

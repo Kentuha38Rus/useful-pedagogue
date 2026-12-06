@@ -1,4 +1,5 @@
 const scheduleService = require('../services/scheduleService');
+const { syncAfterAttendance } = require('../services/financeAutomationService');
 const ChatService = require('../services/chatService');
 const { requireTenant } = require('../utils/helpers');
 const { sendChatPush } = require('../utils/chatPush');
@@ -55,6 +56,18 @@ exports.markAttendance = async (req, res, next) => {
       id: req.user.id,
       role: req.effectiveRole || req.user.role,
     });
+
+    // Сразу пересчитываем доход по посещаемости и зарплату преподавателя.
+    try {
+      await syncAfterAttendance({
+        tenantId: tid,
+        lessonId: id,
+        createdBy: req.user.id,
+      });
+    } catch (financeError) {
+      console.error('[attendance] finance sync failed:', financeError.message);
+    }
+
     res.json(updated);
   } catch (error) {
     next(error);

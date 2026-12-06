@@ -128,7 +128,7 @@ module.exports = {
         primaryKey: true,
       },
       status: {
-        type: DataTypes.ENUM('present', 'absent', 'late'),
+        type: DataTypes.ENUM('present', 'absent'),
         allowNull: false,
         defaultValue: 'absent',
       },

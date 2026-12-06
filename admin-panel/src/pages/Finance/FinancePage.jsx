@@ -17,6 +17,7 @@ import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import FinanceDetails from './FinanceDetails';
+import FinanceDayCalendar from './FinanceDayCalendar';
 
 const COLORS = ['#4f8fc9', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16'];
 
@@ -1005,41 +1006,6 @@ const FinancePage = () => {
     if (tab === 'payments') loadPayments();
   }, [tab, loadPayments]);
 
-  const generateCharges = async () => {
-    if (
-      !window.confirm(
-        `Пересчитать начисления за ${monthLabel(month)} по фактической посещаемости?`
-      )
-    ) {
-      return;
-    }
-    try {
-      const { data } = await api.post('/admin/finance/charges/generate', {
-        period: month,
-        ...(branchId ? { branchId } : {}),
-      });
-      setActionMessage(data.message || 'Начисления сформированы');
-      loadPayments();
-    } catch (e) {
-      window.alert(e.response?.data?.message || 'Не удалось сформировать начисления');
-    }
-  };
-
-  const generateSalary = async () => {
-    if (!window.confirm(`Начислить зарплату за ${monthLabel(month)} как расход?`)) return;
-    try {
-      const { data } = await api.post('/admin/finance/salary/generate', {
-        period: month,
-        ...(branchId ? { branchId } : {}),
-      });
-      setActionMessage(data.message || 'Зарплата начислена');
-      loadBase();
-      if (tab === 'transactions') loadTransactions();
-    } catch (e) {
-      window.alert(e.response?.data?.message || 'Не удалось начислить зарплату');
-    }
-  };
-
   const removeTransaction = async (transaction) => {
     if (!window.confirm('Удалить операцию?')) return;
     try {
@@ -1118,15 +1084,7 @@ const FinancePage = () => {
             <Button onClick={() => setModal({ type: 'transaction' })}>+ Операция</Button>
           )}
           {tab === 'payments' && (
-            <>
-              <Button variant="secondary" onClick={generateCharges}>
-                Начисления за месяц
-              </Button>
-              <Button variant="secondary" onClick={generateSalary}>
-                Начислить зарплату
-              </Button>
-              <Button onClick={() => setModal({ type: 'payment' })}>+ Оплата</Button>
-            </>
+            <Button onClick={() => setModal({ type: 'payment' })}>+ Оплата</Button>
           )}
           {tab === 'categories' && (
             <Button onClick={() => setModal({ type: 'category' })}>+ Категория</Button>
@@ -1234,6 +1192,11 @@ const FinancePage = () => {
               <div style={{ fontSize: 20, fontWeight: 700 }}>{totals.operations || 0}</div>
             </Card>
           </div>
+
+          <FinanceDayCalendar
+            daily={summary.daily || []}
+            branchId={branchId}
+          />
 
           <Card data-tour="finance-chart" style={{ padding: 16, marginBottom: 16 }}>
             <h3 style={{ marginTop: 0 }}>Доходы и расходы по месяцам</h3>
@@ -1481,7 +1444,7 @@ const FinancePage = () => {
                 {(debts.items || []).length === 0 && (
                   <tr>
                     <td colSpan={6} style={{ padding: 12, color: '#64748b' }}>
-                      Начислений за месяц нет. Нажмите «Начисления за месяц».
+                      Начислений пока нет. Они появятся автоматически после сохранения посещаемости преподавателем.
                     </td>
                   </tr>
                 )}
