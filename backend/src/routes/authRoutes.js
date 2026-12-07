@@ -24,6 +24,13 @@ const registerLimiter = rateLimit({
 router.post('/register', registerLimiter, validate('register'), authController.register);
 router.post('/login', loginLimiter, validate('login'), authController.login);
 router.post('/consent', auth, authController.consent);
+router.post('/2fa/setup', authController.setupTwoFactor);
+router.post('/2fa/enable', authController.enableTwoFactor);
+router.post('/2fa/verify', authController.verifyTwoFactor);
+router.post('/2fa/recovery', authController.recoveryTwoFactor);
+router.get('/2fa/status', auth, authController.getTwoFactorStatus);
+router.post('/2fa/disable', auth, authController.disableTwoFactor);
+router.post('/2fa/recovery-codes', auth, authController.regenerateRecoveryCodes);
 router.post('/refresh', validate('refresh'), authController.refresh);
 router.post('/logout', validate('logout'), authController.logout);
 

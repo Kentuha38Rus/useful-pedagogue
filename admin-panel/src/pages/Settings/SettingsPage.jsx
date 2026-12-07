@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import api from '../../utils/api';
+import TwoFactorSettings from '../../components/settings/TwoFactorSettings';
 
 // Список поясов России. При добавлении стран — дополнять здесь.
 const TIMEZONES = [
@@ -257,6 +258,8 @@ const SettingsPage = () => {
         Если время в центре не совпадает с часами на стене — поправьте пояс
         здесь. Прошедшие уведомления не пересчитываются.
       </div>
+
+      <TwoFactorSettings />
     </div>
   );
 };

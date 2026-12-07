@@ -19,14 +19,72 @@ export const fetchChildren = createAsyncThunk('auth/fetchChildren', async () => 
 
 export const login = createAsyncThunk('auth/login', async (credentials, thunkAPI) => {
   try {
-    const res = await api.post('/auth/login', credentials);
-    const { accessToken, user } = res.data; 
+    const res = await api.post('/auth/login', { ...credentials, client: 'pwa' });
+    const { accessToken, user } = res.data;
+    if (res.data.requires2FA) return res.data;
     if (accessToken) localStorage.setItem('token', accessToken);
     return user;
   } catch (err) {
     return thunkAPI.rejectWithValue(getErrorMessage(err, 'Ошибка входа'));
   }
 });
+
+export const setupTwoFactor = createAsyncThunk(
+  'auth/setupTwoFactor',
+  async ({ challengeToken }, thunkAPI) => {
+    try {
+      const res = await api.post('/auth/2fa/setup', { challengeToken });
+      return res.data;
+    } catch (err) {
+      return thunkAPI.rejectWithValue(
+        getErrorMessage(err, 'Не удалось получить QR-код для 2FA')
+      );
+    }
+  }
+);
+
+export const enableTwoFactor = createAsyncThunk(
+  'auth/enableTwoFactor',
+  async ({ challengeToken, code }, thunkAPI) => {
+    try {
+      const res = await api.post('/auth/2fa/enable', { challengeToken, code });
+      if (res.data.accessToken) localStorage.setItem('token', res.data.accessToken);
+      return res.data;
+    } catch (err) {
+      return thunkAPI.rejectWithValue(
+        getErrorMessage(err, 'Не удалось включить 2FA')
+      );
+    }
+  }
+);
+
+export const verifyTwoFactor = createAsyncThunk(
+  'auth/verifyTwoFactor',
+  async ({ challengeToken, code }, thunkAPI) => {
+    try {
+      const res = await api.post('/auth/2fa/verify', { challengeToken, code });
+      if (res.data.accessToken) localStorage.setItem('token', res.data.accessToken);
+      return res.data;
+    } catch (err) {
+      return thunkAPI.rejectWithValue(getErrorMessage(err, 'Неверный код 2FA'));
+    }
+  }
+);
+
+export const recoveryTwoFactor = createAsyncThunk(
+  'auth/recoveryTwoFactor',
+  async ({ challengeToken, code }, thunkAPI) => {
+    try {
+      const res = await api.post('/auth/2fa/recovery', { challengeToken, code });
+      if (res.data.accessToken) localStorage.setItem('token', res.data.accessToken);
+      return res.data;
+    } catch (err) {
+      return thunkAPI.rejectWithValue(
+        getErrorMessage(err, 'Неверный код восстановления')
+      );
+    }
+  }
+);
 
 export const register = createAsyncThunk('auth/register', async (userData, thunkAPI) => {
   try {
@@ -38,6 +96,12 @@ export const register = createAsyncThunk('auth/register', async (userData, thunk
 });
 
 export const logout = createAsyncThunk('auth/logout', async () => {
+  try {
+    await api.post('/auth/logout');
+  } catch (err) {
+    // Если сервер недоступен, локальную сессию всё равно закрываем
+    console.warn('Logout request failed:', err.message);
+  }
   localStorage.removeItem('token');
   stopImpersonation();
   return null;
@@ -258,6 +322,10 @@ const authSlice = createSlice({
         state.loginLoading = false;
         // Без этого после входа остаётся глобальный экран «Загрузка...»
         state.loading = false;
+
+        // Для админа/платформенного админа сервер вернул challenge на 2FA.
+        if (action.payload?.requires2FA) return;
+
         applyUserToState(state, action.payload);
         cacheUser(action.payload);
       })
@@ -265,6 +333,48 @@ const authSlice = createSlice({
         state.loginLoading = false;
         state.loading = false;
         state.error = action.payload || 'Ошибка входа';
+      })
+      .addCase(verifyTwoFactor.pending, (state) => {
+        state.loginLoading = true;
+        state.error = null;
+      })
+      .addCase(verifyTwoFactor.fulfilled, (state, action) => {
+        state.loginLoading = false;
+        state.loading = false;
+        applyUserToState(state, action.payload.user);
+        cacheUser(action.payload.user);
+      })
+      .addCase(verifyTwoFactor.rejected, (state, action) => {
+        state.loginLoading = false;
+        state.error = action.payload || 'Неверный код 2FA';
+      })
+      .addCase(enableTwoFactor.pending, (state) => {
+        state.loginLoading = true;
+        state.error = null;
+      })
+      .addCase(enableTwoFactor.fulfilled, (state, action) => {
+        state.loginLoading = false;
+        state.loading = false;
+        applyUserToState(state, action.payload.user);
+        cacheUser(action.payload.user);
+      })
+      .addCase(enableTwoFactor.rejected, (state, action) => {
+        state.loginLoading = false;
+        state.error = action.payload || 'Не удалось включить 2FA';
+      })
+      .addCase(recoveryTwoFactor.pending, (state) => {
+        state.loginLoading = true;
+        state.error = null;
+      })
+      .addCase(recoveryTwoFactor.fulfilled, (state, action) => {
+        state.loginLoading = false;
+        state.loading = false;
+        applyUserToState(state, action.payload.user);
+        cacheUser(action.payload.user);
+      })
+      .addCase(recoveryTwoFactor.rejected, (state, action) => {
+        state.loginLoading = false;
+        state.error = action.payload || 'Неверный код восстановления';
       })
       .addCase(register.pending, (state) => {
         state.registerLoading = true;

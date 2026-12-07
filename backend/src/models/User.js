@@ -53,6 +53,28 @@ module.exports = (sequelize) => {
       allowNull: false,
       defaultValue: false,
     },
+    twoFactorEnabled: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    twoFactorSecret: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    twoFactorRecoveryCodes: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: [],
+    },
+    twoFactorConfirmedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    twoFactorLastUsedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
   }, {
     timestamps: true,
     hooks: {
@@ -70,6 +92,14 @@ module.exports = (sequelize) => {
       },
     },
   });
+
+  // Никогда не отдаём секрет TOTP и хеши кодов восстановления наружу.
+  User.prototype.toJSON = function toJSON() {
+    const values = { ...this.get() };
+    delete values.twoFactorSecret;
+    delete values.twoFactorRecoveryCodes;
+    return values;
+  };
 
   return User;
 };

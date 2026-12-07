@@ -22,6 +22,7 @@ const schemas = {
     email: Joi.string().optional(),
     username: Joi.string().optional(),
     password: Joi.string().required(),
+    client: Joi.string().valid('pwa', 'admin-panel').optional(),
   }).or('identifier', 'email', 'username'),
 
   refresh: Joi.object({
