@@ -11,6 +11,8 @@ node_modules/
 .env
 .env.*
 !.env.example
+!.env.backup.example
+.env.backup
 *.env
 .env.local
 .env.*.local
