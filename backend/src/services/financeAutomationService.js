@@ -438,16 +438,13 @@ async function syncAfterAttendance({ tenantId, lessonId, createdBy }) {
   return { period, charges, salary };
 }
 
-async function rebuildCurrentMonthFinance() {
+async function rebuildPeriodFinance(period) {
   const { Tenant, Group, User } = require('../models');
-  const { getTenantTimezone, getZonedNow } = require('../utils/timezone');
   const tenants = await Tenant.findAll({ attributes: ['id', 'name'] });
   let groupsProcessed = 0;
   let teachersProcessed = 0;
 
   for (const tenant of tenants) {
-    const timezone = await getTenantTimezone(tenant.id);
-    const period = getZonedNow(timezone).date.slice(0, 7);
     const groups = await Group.findAll({
       where: { tenantId: tenant.id },
       attributes: ['id'],
@@ -477,11 +474,30 @@ async function rebuildCurrentMonthFinance() {
     }
   }
 
-  return { groupsProcessed, teachersProcessed };
+  return { period, groupsProcessed, teachersProcessed };
+}
+
+async function rebuildCurrentMonthFinance() {
+  const { Tenant } = require('../models');
+  const { getTenantTimezone, getZonedNow } = require('../utils/timezone');
+  const tenants = await Tenant.findAll({ attributes: ['id'] });
+  const periods = new Set();
+
+  for (const tenant of tenants) {
+    const timezone = await getTenantTimezone(tenant.id);
+    periods.add(getZonedNow(timezone).date.slice(0, 7));
+  }
+
+  const results = [];
+  for (const period of periods) {
+    results.push(await rebuildPeriodFinance(period));
+  }
+  return results;
 }
 
 module.exports = {
   syncAfterAttendance,
+  rebuildPeriodFinance,
   rebuildCurrentMonthFinance,
   syncGroupCharges,
   syncTeacherSalary,

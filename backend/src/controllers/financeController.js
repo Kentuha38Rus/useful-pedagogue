@@ -18,6 +18,7 @@ const { getTenantTimezone, getZonedNow } = require('../utils/timezone');
 const { getOrCreateCategory, monthBounds, MONTH_RE } = require('../services/financeService');
 const { computeSalaryReport } = require('../services/salaryService');
 const { getFinanceAnalytics } = require('../services/financeAnalyticsService');
+const { rebuildPeriodFinance } = require('../services/financeAutomationService');
 const ExcelJS = require('exceljs');
 
 const toNumber = (value, fallback = 0) => {
