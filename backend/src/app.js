@@ -141,7 +141,9 @@ const start = async () => {
               `[finance] current month rebuilt: groups=${result.groupsProcessed}, teachers=${result.teachersProcessed}`
             );
           } catch (error) {
-            logger.error(`[finance] auto rebuild failed: ${error.message}`);
+            logger.error(
+              `[finance] auto rebuild failed: ${error.stack || error.message}`
+            );
           }
         }, 5000);
       }
