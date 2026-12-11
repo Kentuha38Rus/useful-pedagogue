@@ -11,6 +11,7 @@ const {
   FinancePayment,
   FinanceTransaction,
   Branch,
+  User,
 } = require('../models');
 const { getOrCreateCategory, monthBounds } = require('./financeService');
 const { computeSalaryReport } = require('./salaryService');
@@ -130,11 +131,8 @@ async function syncGroupCharges({ tenantId, groupId, period, createdBy, forceLes
   });
   if (!group) return { created: 0, updated: 0, total: 0 };
 
-  const price = group.course ? toMoney(group.course.price) : 0;
   const children = group.children || [];
-  if (price <= 0 || children.length === 0) {
-    return { created: 0, updated: 0, total: 0 };
-  }
+  if (children.length === 0) return { created: 0, updated: 0, total: 0 };
 
   const timezone = await getTenantTimezone(tenantId);
   const nowZoned = getZonedNow(timezone);
@@ -148,7 +146,7 @@ async function syncGroupCharges({ tenantId, groupId, period, createdBy, forceLes
       date: { [Op.gte]: bounds.from, [Op.lte]: todayStr },
       is_cancelled: false,
     },
-    attributes: ['id', 'date', 'endTime'],
+    attributes: ['id', 'date', 'endTime', 'priceSnapshot'],
   });
 
   const completedLessons = lessons.filter(
@@ -158,91 +156,115 @@ async function syncGroupCharges({ tenantId, groupId, period, createdBy, forceLes
       (lesson.date === todayStr &&
         String(lesson.endTime || '').slice(0, 5) <= nowTime)
   );
+  if (completedLessons.length === 0) {
+    return { created: 0, updated: 0, total: 0 };
+  }
 
-  const totalLessons = completedLessons.length;
+  // Старые месячные начисления заменяем начислениями по занятиям.
+  const legacyCharges = await FinanceCharge.findAll({
+    where: {
+      tenantId,
+      groupId: group.id,
+      period,
+      lessonId: null,
+      [Op.or]: [{ source: 'auto' }, { source: null }],
+    },
+  });
+  for (const legacy of legacyCharges) {
+    await removeAttendancePayment(tenantId, legacy.id);
+    await legacy.destroy();
+  }
+
   const lessonIds = completedLessons.map((lesson) => lesson.id);
   const childIds = children.map((child) => child.id);
+  const attendances = await Attendance.findAll({
+    where: {
+      tenantId,
+      lessonId: { [Op.in]: lessonIds },
+      childId: { [Op.in]: childIds },
+    },
+    attributes: ['lessonId', 'childId', 'status'],
+  });
+  const statusByKey = new Map(
+    attendances.map((row) => [
+      row.lessonId + ':' + row.childId,
+      row.status,
+    ])
+  );
 
-  const attendances = lessonIds.length
-    ? await Attendance.findAll({
-        where: {
-          tenantId,
-          lessonId: { [Op.in]: lessonIds },
-          childId: { [Op.in]: childIds },
-        },
-        attributes: ['lessonId', 'childId', 'status'],
-      })
-    : [];
-
-  const attendedByChild = new Map();
-  for (const row of attendances) {
-    if (row.status !== 'present') continue;
-    attendedByChild.set(
-      row.childId,
-      (attendedByChild.get(row.childId) || 0) + 1
-    );
+  const manualPaymentsByChild = new Map();
+  for (const child of children) {
+    const count = await FinancePayment.count({
+      where: {
+        tenantId,
+        childId: child.id,
+        source: 'manual',
+        occurredAt: { [Op.between]: [bounds.from, bounds.to] },
+      },
+    });
+    manualPaymentsByChild.set(child.id, count);
   }
 
   let created = 0;
   let updated = 0;
   let total = 0;
-  const paymentDate = bounds.to <= todayStr ? bounds.to : todayStr;
+  const fallbackPrice = group.course ? toMoney(group.course.price) : 0;
 
-  for (const child of children) {
-    const attended = attendedByChild.get(child.id) || 0;
-    const amount =
-      totalLessons > 0
-        ? toMoney((price * attended) / totalLessons)
-        : 0;
-    const comment =
-      totalLessons > 0
-        ? `Посещено ${attended} из ${totalLessons} занятий`
-        : 'Проведённых занятий за месяц нет';
+  for (const lesson of completedLessons) {
+    const lessonPrice =
+      lesson.priceSnapshot !== null && lesson.priceSnapshot !== undefined
+        ? toMoney(lesson.priceSnapshot)
+        : fallbackPrice;
+    if (lessonPrice <= 0) continue;
 
-    let charge = await FinanceCharge.findOne({
-      where: {
-        tenantId,
-        childId: child.id,
-        groupId: group.id,
-        period,
-        [Op.or]: [{ source: 'auto' }, { source: null }],
-      },
-    });
-
-    if (charge) {
-      await charge.update({
-        amount,
-        comment,
-        branchId: group.branchId || null,
-        source: 'auto',
-      });
-      updated += 1;
-    } else if (amount > 0) {
-      charge = await FinanceCharge.create({
-        tenantId,
-        branchId: group.branchId || null,
-        childId: child.id,
-        groupId: group.id,
-        period,
-        amount,
-        source: 'auto',
-        comment,
-        createdBy,
-      });
-      created += 1;
-    }
-
-    if (charge) {
-      const manualCount = await FinancePayment.count({
+    for (const child of children) {
+      const status = statusByKey.get(lesson.id + ':' + child.id);
+      let charge = await FinanceCharge.findOne({
         where: {
           tenantId,
           childId: child.id,
-          source: 'manual',
-          occurredAt: { [Op.between]: [bounds.from, bounds.to] },
+          groupId: group.id,
+          lessonId: lesson.id,
+          period,
         },
       });
 
-      if (manualCount > 0) {
+      if (status !== 'present') {
+        if (charge) {
+          await removeAttendancePayment(tenantId, charge.id);
+          await charge.destroy();
+        }
+        continue;
+      }
+
+      const amount = lessonPrice;
+      const comment = 'Занятие ' + lesson.date;
+
+      if (charge) {
+        await charge.update({
+          amount,
+          comment,
+          branchId: group.branchId || null,
+          source: 'auto',
+        });
+        updated += 1;
+      } else {
+        charge = await FinanceCharge.create({
+          tenantId,
+          branchId: group.branchId || null,
+          childId: child.id,
+          groupId: group.id,
+          lessonId: lesson.id,
+          period,
+          amount,
+          source: 'auto',
+          comment,
+          createdBy,
+        });
+        created += 1;
+      }
+
+      if ((manualPaymentsByChild.get(child.id) || 0) > 0) {
         await removeAttendancePayment(tenantId, charge.id);
       } else {
         const childName =
@@ -251,134 +273,135 @@ async function syncGroupCharges({ tenantId, groupId, period, createdBy, forceLes
           tenantId,
           charge,
           childName,
-          occurredAt: paymentDate,
+          occurredAt: lesson.date,
           adminId: createdBy,
         });
       }
-    }
 
-    total += amount;
+      total += amount;
+    }
   }
 
   return { created, updated, total: toMoney(total) };
 }
 
-/**
- * Пересчитывает зарплату одного преподавателя за месяц.
- */
 async function syncTeacherSalary({ tenantId, period, teacherId, createdBy }) {
   const bounds = monthBounds(period);
   if (!bounds) return { created: 0, updated: 0, skipped: 0, total: 0 };
 
-  const timezone = await getTenantTimezone(tenantId);
-  const salaryDate = getZonedNow(timezone).date;
-
-  const report = await computeSalaryReport(
-    tenantId,
-    bounds.from,
-    bounds.to
-  );
-  const teacher = (report.teachers || []).find(
-    (item) => String(item.teacherId) === String(teacherId)
-  );
+  const teacher = await User.findOne({
+    where: { id: teacherId, tenantId },
+    attributes: ['id', 'name'],
+  });
   if (!teacher) return { created: 0, updated: 0, skipped: 0, total: 0 };
 
-  const totalAmount = toMoney(teacher.salary);
-  if (totalAmount <= 0) {
+  const groups = await Group.findAll({
+    where: { tenantId, teacherId },
+    attributes: ['id', 'branchId', 'courseId'],
+  });
+  if (groups.length === 0) {
     return { created: 0, updated: 0, skipped: 0, total: 0 };
   }
 
-  let allocations = (teacher.branches || [])
-    .map((branch) => ({
-      branchId: branch.branchId || null,
-      branchName: branch.branchName || null,
-      amount: toMoney(branch.salary),
-    }))
-    .filter((branch) => branch.amount > 0);
-
-  if (allocations.length === 0) {
-    allocations = [{ branchId: null, branchName: null, amount: totalAmount }];
-  }
+  const groupIds = groups.map((group) => group.id);
+  const lessons = await Lesson.findAll({
+    where: {
+      tenantId,
+      groupId: { [Op.in]: groupIds },
+      date: { [Op.between]: [bounds.from, bounds.to] },
+      is_cancelled: false,
+    },
+    attributes: ['id', 'date', 'priceSnapshot'],
+    include: [
+      {
+        model: Group,
+        as: 'group',
+        attributes: ['id', 'branchId'],
+        include: [
+          { model: Course, as: 'course', attributes: ['id', 'price'] },
+        ],
+      },
+      {
+        model: Attendance,
+        as: 'attendances',
+        attributes: ['status'],
+        required: false,
+      },
+    ],
+  });
 
   const category = await getOrCreateCategory(tenantId, 'expense', 'Зарплата');
-  let created = 0;
-  let updated = 0;
+
+  // Удаляем старое месячное начисление зарплаты, но не трогаем
+  // новые операции, привязанные к конкретному занятию (sourceId = lesson.id).
+  const legacyRows = await FinanceTransaction.findAll({
+    where: { tenantId, source: 'salary', period },
+  });
   let skipped = 0;
-  let total = 0;
-
-  const existingRows = (
-    await FinanceTransaction.findAll({
-      where: { tenantId, source: 'salary', period },
-    })
-  ).filter(
-    (row) =>
-      String(row.sourceId || '') === String(teacher.teacherId) ||
-      (!row.sourceId && String(row.comment || '').includes(teacher.teacherName))
-  );
-
-  const pending = allocations.slice();
-
-  for (const existing of existingRows) {
-    if (existing.branchId) {
-      const index = pending.findIndex(
-        (branch) => branch.branchId === existing.branchId
-      );
-      if (index >= 0) {
-        const amountChanged =
-          Math.abs(pending[index].amount - toMoney(existing.amount)) >= 1;
-        const dateChanged =
-          String(existing.occurredAt).slice(0, 10) !== salaryDate;
-        if (amountChanged || dateChanged) {
-          existing.amount = pending[index].amount;
-          existing.occurredAt = salaryDate;
-          existing.sourceId = teacher.teacherId;
-          await existing.save();
-          updated += 1;
-        } else {
-          skipped += 1;
-        }
-        pending.splice(index, 1);
-      } else {
-        skipped += 1;
-      }
-    } else {
-      const index = pending.findIndex(
-        (branch) =>
-          branch.branchId &&
-          Math.abs(branch.amount - toMoney(existing.amount)) < 1
-      );
-      if (index >= 0) {
-        existing.branchId = pending[index].branchId;
-        existing.sourceId = teacher.teacherId;
-        existing.occurredAt = salaryDate;
-        await existing.save();
-        updated += 1;
-        pending.splice(index, 1);
-      } else {
-        skipped += 1;
-      }
+  for (const row of legacyRows) {
+    const isTeacherRow =
+      String(row.sourceId || '') === String(teacherId) ||
+      (!row.sourceId && String(row.comment || '').includes(teacher.name));
+    if (isTeacherRow) {
+      await row.destroy();
     }
   }
 
-  for (const branch of pending) {
-    await FinanceTransaction.create({
-      tenantId,
-      branchId: branch.branchId,
-      type: 'expense',
-      categoryId: category.id,
-      amount: branch.amount,
-      occurredAt: salaryDate,
-      method: 'other',
-      comment: `Зарплата: ${teacher.teacherName} за ${period}${
-        branch.branchName ? ` (${branch.branchName})` : ''
-      }`,
-      source: 'salary',
-      sourceId: teacher.teacherId,
-      period,
-      createdBy,
+  let created = 0;
+  let updated = 0;
+  let total = 0;
+
+  for (const lesson of lessons) {
+    const present = (lesson.attendances || []).filter(
+      (attendance) => attendance.status === 'present'
+    ).length;
+    const price =
+      lesson.priceSnapshot !== null && lesson.priceSnapshot !== undefined
+        ? toMoney(lesson.priceSnapshot)
+        : lesson.group?.course
+        ? toMoney(lesson.group.course.price)
+        : 0;
+    const amount = toMoney(present * price * 0.4);
+
+    const existing = await FinanceTransaction.findOne({
+      where: {
+        tenantId,
+        source: 'salary',
+        sourceId: lesson.id,
+        period,
+      },
     });
-    created += 1;
-    total += branch.amount;
+
+    if (amount <= 0) {
+      if (existing) await existing.destroy();
+      continue;
+    }
+
+    const payload = {
+      branchId: lesson.group?.branchId || null,
+      amount,
+      occurredAt: lesson.date,
+      comment: 'Зарплата за занятие ' + lesson.date + ': ' + teacher.name,
+    };
+
+    if (existing) {
+      await existing.update(payload);
+      updated += 1;
+    } else {
+      await FinanceTransaction.create({
+        tenantId,
+        type: 'expense',
+        categoryId: category.id,
+        method: 'other',
+        source: 'salary',
+        sourceId: lesson.id,
+        period,
+        createdBy,
+        ...payload,
+      });
+      created += 1;
+    }
+    total += amount;
   }
 
   return { created, updated, skipped, total: toMoney(total) };
