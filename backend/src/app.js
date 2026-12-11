@@ -127,6 +127,24 @@ const start = async () => {
 
     server.listen(PORT, '0.0.0.0', () => {
       logger.info(`Server running on port ${PORT} (env=${process.env.NODE_ENV})`);
+
+      // Автоматически пересчитываем текущий месяц после деплоя:
+      // старые месячные начисления заменяются расчётом по занятиям.
+      if (process.env.FINANCE_AUTO_REBUILD !== 'false') {
+        setTimeout(async () => {
+          try {
+            const {
+              rebuildCurrentMonthFinance,
+            } = require('./services/financeAutomationService');
+            const result = await rebuildCurrentMonthFinance();
+            logger.info(
+              `[finance] current month rebuilt: groups=${result.groupsProcessed}, teachers=${result.teachersProcessed}`
+            );
+          } catch (error) {
+            logger.error(`[finance] auto rebuild failed: ${error.message}`);
+          }
+        }, 5000);
+      }
     });
   } catch (err) {
     logger.error('Unable to start server:', err);
