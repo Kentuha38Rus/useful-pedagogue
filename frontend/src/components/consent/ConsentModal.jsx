@@ -11,6 +11,7 @@ const ConsentModal = () => {
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [warning, setWarning] = useState('');
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -20,24 +21,41 @@ const ConsentModal = () => {
     };
   }, []);
 
+  const finish = () => {
+    dispatch(markConsented());
+  };
+
   const submit = async (agreedToPush) => {
     if (busy) return;
     setBusy(true);
     setError('');
+    setWarning('');
 
     try {
+      // Сначала фиксируем выбор. Одинаковый выбор backend не дублирует.
       await api.post('/auth/consent', { agreedToPush });
-      dispatch(markConsented());
       dispatch(updateSettings({ pushEnabled: agreedToPush }));
 
       if (agreedToPush) {
+        let result = null;
         try {
-          const result = await subscribePush();
-          if (!result?.ok) {
-            dispatch(updateSettings({ pushEnabled: false }));
-          }
+          result = await subscribePush();
         } catch (_) {
+          result = { ok: false };
+        }
+
+        if (!result?.ok) {
+          // Согласие уже сохранено, но подписка не оформилась.
+          // Не закрываем окно молча — объясняем, что делать.
           dispatch(updateSettings({ pushEnabled: false }));
+          setBusy(false);
+          setWarning(
+            'Согласие сохранено, но push пока не подключён. ' +
+              'На iPhone уведомления работают только в приложении, добавленном ' +
+              'на экран «Домой» (iOS 16.4+). На Android разрешите уведомления ' +
+              'для сайта. Позже push можно включить в «Настройках».'
+          );
+          return;
         }
       } else {
         // Если подписка осталась от прошлой версии приложения — снимаем её.
@@ -48,6 +66,8 @@ const ConsentModal = () => {
           /* best effort */
         }
       }
+
+      finish();
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -56,6 +76,31 @@ const ConsentModal = () => {
       setBusy(false);
     }
   };
+
+  if (warning) {
+    return (
+      <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="consent-warning-title">
+        <div className={styles.card}>
+          <div className={styles.badge}>Juurnal</div>
+          <h2 id="consent-warning-title" className={styles.title}>
+            Согласие сохранено
+          </h2>
+          <p className={styles.text}>{warning}</p>
+          <p className={styles.fine}>
+            Политика конфиденциальности:{' '}
+            <a href="/privacy-policy" target="_blank" rel="noopener noreferrer">
+              открыть
+            </a>
+          </p>
+          <div className={styles.actions}>
+            <Button type="button" variant="primary" onClick={finish}>
+              Продолжить
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="consent-title">

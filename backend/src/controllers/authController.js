@@ -171,10 +171,39 @@ exports.consent = async (req, res, next) => {
 
     const userAgent = String(req.headers['user-agent'] || '').slice(0, 512);
 
+    const consentVersion = process.env.CONSENT_VERSION || '1.0';
+
+    const latest = await UserConsent.findOne({
+      where: { userId: user.id, tenantId: user.tenantId },
+      order: [['createdAt', 'DESC']],
+    });
+
+    // Одинаковое решение не создаёт новую запись: иначе окно согласия
+    // и переключатель push пишут два «Да» подряд.
+    if (
+      latest &&
+      latest.consentVersion === consentVersion &&
+      Boolean(latest.agreedToPush) === agreedToPush
+    ) {
+      await latest.update({
+        ipAddress: ipAddress || null,
+        userAgent: userAgent || null,
+      });
+      await user.update({ hasConsented: true });
+
+      return res.status(200).json({
+        success: true,
+        hasConsented: true,
+        agreedToPush,
+        consentId: latest.id,
+        duplicate: true,
+      });
+    }
+
     const record = await UserConsent.create({
       userId: user.id,
       tenantId: user.tenantId,
-      consentVersion: process.env.CONSENT_VERSION || '1.0',
+      consentVersion,
       ipAddress: ipAddress || null,
       userAgent: userAgent || null,
       agreedToPush,

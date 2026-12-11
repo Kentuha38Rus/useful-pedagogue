@@ -61,16 +61,17 @@ const ConsentsPage = () => {
         version: item.consentVersion || '1.0',
         ip: item.ipAddress || '—',
         push: item.agreedToPush ? 'Да' : 'Нет',
+        subscription: item.hasPushSubscription ? 'Есть' : 'Нет',
       })),
     [consents]
   );
 
   const downloadCsv = () => {
-    const headers = ['ФИО', 'Роль', 'Дата согласия', 'Версия', 'IP-адрес', 'Пуши'];
+    const headers = ['ФИО', 'Роль', 'Дата согласия', 'Версия', 'IP-адрес', 'Согласие на push', 'Подписка'];
     const lines = [
       headers.map(escapeCsv).join(';'),
       ...rows.map((row) =>
-        [row.name, row.role, row.date, row.version, row.ip, row.push]
+        [row.name, row.role, row.date, row.version, row.ip, row.push, row.subscription]
           .map(escapeCsv)
           .join(';')
       ),
@@ -103,8 +104,8 @@ const ConsentsPage = () => {
         <div>
           <h1 style={{ margin: 0 }}>Реестр согласий</h1>
           <p style={{ margin: '6px 0 0', color: '#64748b', fontSize: 13 }}>
-            Электронные согласия пользователей по 152-ФЗ: дата, версия, IP и
-            выбор по push-уведомлениям.
+            Электронные согласия пользователей по 152-ФЗ: дата, версия, IP,
+            согласие на push и наличие подписки на устройстве.
           </p>
         </div>
         <Button onClick={downloadCsv} disabled={!rows.length}>
@@ -147,7 +148,8 @@ const ConsentsPage = () => {
                   <th>Дата согласия</th>
                   <th>Версия</th>
                   <th>IP-адрес</th>
-                  <th>Пуши</th>
+                  <th>Согласие на push</th>
+                  <th>Подписка</th>
                 </tr>
               </thead>
               <tbody>
@@ -158,7 +160,8 @@ const ConsentsPage = () => {
                     <td data-label="Дата">{row.date}</td>
                     <td data-label="Версия">{row.version}</td>
                     <td data-label="IP">{row.ip}</td>
-                    <td data-label="Пуши">{row.push}</td>
+                    <td data-label="Согласие на push">{row.push}</td>
+                    <td data-label="Подписка">{row.subscription}</td>
                   </tr>
                 ))}
               </tbody>

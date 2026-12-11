@@ -887,7 +887,25 @@ class AdminController {
         ],
         order: [['createdAt', 'DESC']],
       });
-      res.status(200).json(consents);
+
+      const userIds = [...new Set(consents.map((item) => item.userId))];
+      const subscriptions = userIds.length
+        ? await PushSubscription.findAll({
+            where: { user_id: userIds, tenant_id: tid },
+            attributes: ['user_id'],
+            raw: true,
+          })
+        : [];
+      const subscribedUserIds = new Set(
+        subscriptions.map((item) => String(item.user_id))
+      );
+
+      res.status(200).json(
+        consents.map((item) => ({
+          ...item.toJSON(),
+          hasPushSubscription: subscribedUserIds.has(String(item.userId)),
+        }))
+      );
     } catch (error) {
       next(error);
     }
