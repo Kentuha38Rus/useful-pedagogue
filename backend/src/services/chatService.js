@@ -18,6 +18,12 @@ class ChatService {
     return `${ids[0]}_${ids[1]}`;
   }
 
+  // Единое имя socket-комнаты чата. Должно совпадать с местом,
+  // куда клиент входит через join_chat.
+  static chatRoom(tenantId, chatId) {
+    return `chat_${chatId}`;
+  }
+
   static async getDialogs(
     userId,
     tenantId,
