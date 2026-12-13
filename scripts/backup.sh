@@ -39,9 +39,10 @@ ENC_FILE=""
 PASS_FILE=""
 
 cleanup() {
-  [ -n "$DUMP_FILE" ] && rm -f "$DUMP_FILE"
-  [ -n "$ENC_FILE" ] && rm -f "$ENC_FILE"
-  [ -n "$PASS_FILE" ] && rm -f "$PASS_FILE"
+  if [ -n "$DUMP_FILE" ]; then rm -f "$DUMP_FILE" || true; fi
+  if [ -n "$ENC_FILE" ]; then rm -f "$ENC_FILE" || true; fi
+  if [ -n "$PASS_FILE" ]; then rm -f "$PASS_FILE" || true; fi
+  return 0
 }
 
 log() {
