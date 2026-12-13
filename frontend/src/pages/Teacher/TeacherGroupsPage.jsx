@@ -75,6 +75,7 @@ const TeacherGroupsPage = () => {
       for (const detail of details) {
         nextChildren[detail.group.id] = detail.children;
         for (const lesson of detail.lessons) {
+          if (lesson.is_cancelled) continue;
           const group = lesson.group || detail.group;
           allLessons.push({
             ...lesson,

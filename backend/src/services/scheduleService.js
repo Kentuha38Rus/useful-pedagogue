@@ -63,6 +63,7 @@ class ScheduleService {
       return Lesson.findAll({
         where: {
           tenantId,
+          is_cancelled: false,
           [Op.or]: [
             {
               groupId: { [Op.in]: groupIds },
@@ -105,7 +106,7 @@ class ScheduleService {
       if (groupIds.length === 0) return [];
 
       return Lesson.findAll({
-        where: { tenantId, groupId: { [Op.in]: groupIds } },
+        where: { tenantId, groupId: { [Op.in]: groupIds }, is_cancelled: false },
         include: [
           {
             model: Group,
@@ -137,7 +138,7 @@ class ScheduleService {
     }
 
     return Lesson.findAll({
-      where: { groupId, tenantId },
+      where: { groupId, tenantId, is_cancelled: false },
       include: [
         {
           model: Group,
