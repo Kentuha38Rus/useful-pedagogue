@@ -34,6 +34,16 @@ LOG_DIR="$PROJECT_ROOT/logs"
 LOG_FILE="$LOG_DIR/backup.log"
 mkdir -p "$BACKUP_DIR" "$LOG_DIR"
 
+DUMP_FILE=""
+ENC_FILE=""
+PASS_FILE=""
+
+cleanup() {
+  [ -n "$DUMP_FILE" ] && rm -f "$DUMP_FILE"
+  [ -n "$ENC_FILE" ] && rm -f "$ENC_FILE"
+  [ -n "$PASS_FILE" ] && rm -f "$PASS_FILE"
+}
+
 log() {
   printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"
 }
@@ -45,7 +55,7 @@ notify() {
 
   if [ "$status" = "success" ]; then
     subject="✅  Бэкап БД ${file_name} успешно загружен"
-    body="Бэкап БД ${file_name} успешно загружен в s3://${BUCKET_NAME}/${S3_PREFIX}/"
+    body="Бэкап БД ${file_name} успешно загружен в s3://${BUCKET_NAME}/${S3_PREFIX}/. Файл зашифрован GPG AES-256; пароль хранится отдельно."
   else
     subject="❌  Ошибка бэкапа БД"
     body="Ошибка бэкапа БД. Проверьте лог: ${LOG_FILE}"
@@ -95,14 +105,22 @@ on_error() {
   local code=$?
   log "ERROR: непредвиденная ошибка на строке ${1} (exit ${code})"
   notify "failure" || true
+  cleanup
   exit "$code"
 }
 trap 'on_error $LINENO' ERR
+trap cleanup EXIT
 
 log "=== start backup ==="
 log "database=${DB_NAME}, user=${DB_USER}, bucket=${BUCKET_NAME}/${S3_PREFIX}"
 
-for bin in docker gzip curl; do
+if [ -z "${BACKUP_ENCRYPTION_PASSPHRASE:-}" ]; then
+  log "ERROR: BACKUP_ENCRYPTION_PASSPHRASE не задан в .env.backup. Открытый дамп не создаётся и не выгружается."
+  notify "failure" || true
+  exit 1
+fi
+
+for bin in docker gzip gpg curl; do
   if ! command -v "$bin" >/dev/null 2>&1; then
     log "ERROR: не найдена команда ${bin}"
     notify "failure" || true
@@ -117,27 +135,73 @@ if ! command -v aws >/dev/null 2>&1; then
 fi
 
 TS="$(date +%Y-%m-%d_%H-%M-%S)"
-FILENAME="backup_${TS}.sql.gz"
-FILE="${BACKUP_DIR}/${FILENAME}"
+DUMP_FILENAME="backup_${TS}.sql.gz"
+ENC_FILENAME="${DUMP_FILENAME}.gpg"
+DUMP_FILE="${BACKUP_DIR}/${DUMP_FILENAME}"
+ENC_FILE="${BACKUP_DIR}/${ENC_FILENAME}"
 
-if ! docker compose exec -T postgres pg_dump -U "$DB_USER" -d "$DB_NAME" | gzip > "$FILE"; then
+if ! docker compose exec -T postgres pg_dump -U "$DB_USER" -d "$DB_NAME" | gzip > "$DUMP_FILE"; then
   log "ERROR: pg_dump завершился с ошибкой"
   notify "failure" || true
   exit 1
 fi
 
-if [ ! -s "$FILE" ]; then
-  log "ERROR: создан пустой файл дампа ${FILE}"
+if [ ! -s "$DUMP_FILE" ]; then
+  log "ERROR: создан пустой файл дампа ${DUMP_FILE}"
   notify "failure" || true
   exit 1
 fi
 
-SIZE="$(du -h "$FILE" | awk '{print $1}')"
-log "dump created: ${FILE} (${SIZE})"
+SIZE="$(du -h "$DUMP_FILE" | awk '{print $1}')"
+log "dump created: ${DUMP_FILE} (${SIZE})"
+
+encrypt_file() {
+  local src="$1"
+  local dst="$2"
+
+  PASS_FILE="$(mktemp "${BACKUP_DIR}/.backup-pass.XXXXXX")"
+  chmod 600 "$PASS_FILE"
+  printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" > "$PASS_FILE"
+
+  if ! gpg --batch --yes --pinentry-mode loopback \
+    --symmetric --cipher-algo AES256 --compress-algo none \
+    --passphrase-file "$PASS_FILE" \
+    --output "$dst" "$src"; then
+    rm -f "$PASS_FILE" "$dst"
+    PASS_FILE=""
+    return 1
+  fi
+
+  rm -f "$PASS_FILE"
+  PASS_FILE=""
+  return 0
+}
+
+if ! encrypt_file "$DUMP_FILE" "$ENC_FILE"; then
+  log "ERROR: не удалось зашифровать дамп GPG"
+  notify "failure" || true
+  exit 1
+fi
+
+if [ ! -s "$ENC_FILE" ]; then
+  log "ERROR: создан пустой зашифрованный файл ${ENC_FILE}"
+  notify "failure" || true
+  exit 1
+fi
+
+# Открытый дамп больше не нужен.
+rm -f "$DUMP_FILE"
+DUMP_FILE=""
+
+ENC_SIZE="$(du -h "$ENC_FILE" | awk '{print $1}')"
+log "encrypted: ${ENC_FILE} (${ENC_SIZE})"
 
 upload_to_s3() {
-  if aws --endpoint-url "$S3_ENDPOINT" s3 cp "$FILE" \
-    "s3://${BUCKET_NAME}/${S3_PREFIX}/${FILENAME}" \
+  local upload_file="$1"
+  local upload_name="$2"
+
+  if aws --endpoint-url "$S3_ENDPOINT" s3 cp "$upload_file" \
+    "s3://${BUCKET_NAME}/${S3_PREFIX}/${upload_name}" \
     --storage-class COLD; then
     return 0
   fi
@@ -147,20 +211,21 @@ upload_to_s3() {
   log "WARN: s3 cp с COLD не сработал, повторяю через s3api put-object"
   aws --endpoint-url "$S3_ENDPOINT" s3api put-object \
     --bucket "$BUCKET_NAME" \
-    --key "${S3_PREFIX}/${FILENAME}" \
-    --body "$FILE" \
-    --content-type "application/gzip" \
+    --key "${S3_PREFIX}/${upload_name}" \
+    --body "$upload_file" \
+    --content-type "application/octet-stream" \
     --storage-class COLD
 }
 
-if ! upload_to_s3; then
-  log "ERROR: загрузка в S3 не удалась; файл оставлен для разбора: ${FILE}"
+if ! upload_to_s3 "$ENC_FILE" "$ENC_FILENAME"; then
+  log "ERROR: загрузка в S3 не удалась: ${ENC_FILE}"
   notify "failure" || true
   exit 1
 fi
 
-log "uploaded: s3://${BUCKET_NAME}/${S3_PREFIX}/${FILENAME}"
+log "uploaded: s3://${BUCKET_NAME}/${S3_PREFIX}/${ENC_FILENAME}"
 
-rm -f "$FILE"
-notify "success" "$FILENAME" || true
+rm -f "$ENC_FILE"
+ENC_FILE=""
+notify "success" "$ENC_FILENAME" || true
 log "=== done ==="
