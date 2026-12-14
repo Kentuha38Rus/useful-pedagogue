@@ -18,7 +18,6 @@ const emptyForm = () => ({
   surname: '',
   name: '',
   birthDate: '',
-  diagnosis: '',
   allergies: '',
   contraindications: '',
   photoConsent: false,
@@ -91,7 +90,6 @@ const ChildFormModal = ({ isOpen, parentId, child, onClose, onSaved }) => {
         surname: child.surname || '',
         name: child.name || '',
         birthDate: child.birthDate ? String(child.birthDate).slice(0, 10) : '',
-        diagnosis: child.diagnosis || '',
         allergies: child.allergies || '',
         contraindications: child.contraindications || '',
         photoConsent: Boolean(child.photoConsent),
@@ -148,7 +146,6 @@ const ChildFormModal = ({ isOpen, parentId, child, onClose, onSaved }) => {
       surname: form.surname.trim(),
       name: form.name.trim(),
       birthDate: form.birthDate,
-      diagnosis: form.diagnosis.trim(),
       allergies: form.allergies.trim(),
       contraindications: form.contraindications.trim(),
       photoConsent: form.photoConsent,
@@ -221,15 +218,6 @@ const ChildFormModal = ({ isOpen, parentId, child, onClose, onSaved }) => {
               ? 'Выберите дату в календаре — возраст посчитается автоматически'
               : `Возраст: ${ageLabel(age)}`}
           </div>
-
-          <label style={labelStyle} htmlFor="childDiagnosis">Диагноз</label>
-          <textarea
-            id="childDiagnosis"
-            style={textareaStyle}
-            placeholder="Диагноз ребёнка"
-            value={form.diagnosis}
-            onChange={(e) => setField('diagnosis', e.target.value)}
-          />
 
           <label style={labelStyle} htmlFor="childAllergies">Аллергические реакции</label>
           <textarea

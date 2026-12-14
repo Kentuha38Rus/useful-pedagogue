@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const { Op } = require('sequelize');
 const { Tenant, User, sequelize } = require('../models');
+const auditQueryService = require('../services/auditQueryService');
 
 const BCRYPT_ROUNDS = 12;
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
@@ -14,6 +15,19 @@ class PlatformController {
         order: [['createdAt', 'DESC']],
       });
       res.json({ success: true, tenants });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /api/platform/audit-logs
+  static async getAuditLogs(req, res, next) {
+    try {
+      const tenantId = req.query.tenantId
+        ? String(req.query.tenantId)
+        : null;
+      const result = await auditQueryService.listAuditLogs(req.query, tenantId);
+      res.json({ success: true, ...result });
     } catch (error) {
       next(error);
     }

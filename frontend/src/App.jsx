@@ -24,6 +24,7 @@ const ProfilePage = lazy(() => import('./pages/Profile/ProfilePage'));
 const TeacherGroupsPage = lazy(() => import('./pages/Teacher/TeacherGroupsPage'));
 const InventoryPage = lazy(() => import('./pages/Inventory/InventoryPage'));
 const PlatformPage = lazy(() => import('./pages/Platform/PlatformPage'));
+const PlatformAuditLogPage = lazy(() => import('./pages/Platform/AuditLogPage'));
 
 const PageLoader = () => (
   <div
@@ -126,6 +127,14 @@ function App() {
             element={
               <PrivateRoute role="platform_admin">
                 <PlatformPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/platform/audit"
+            element={
+              <PrivateRoute role="platform_admin">
+                <PlatformAuditLogPage />
               </PrivateRoute>
             }
           />

@@ -19,7 +19,6 @@ const ChildInfo = ({ child }) => {
     <div className="dash-fields">
       <Field label="Дата рождения" value={birthDateValue} />
       <Field label="Разрешение на съёмку" value={photoValue} />
-      <Field label="Диагноз" value={child.diagnosis} wide />
       <Field label="Аллергические реакции" value={child.allergies} wide />
       <Field label="Противопоказания" value={child.contraindications} wide />
       <Field label="Дополнительная информация" value={child.extraInfo} wide />

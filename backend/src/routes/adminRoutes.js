@@ -30,6 +30,9 @@ router.delete('/users/:id', AdminController.deleteUser);
 // Электронные согласия (152-ФЗ)
 router.get('/consents', AdminController.getConsents);
 
+// Журнал действий (аудит)
+router.get('/audit-logs', AdminController.getAuditLogs);
+
 // Дети и группы (специальные маршруты — до /groups/:id)
 router.get('/children/available', AdminController.getAvailableChildren);
 router.post('/groups/add-child', AdminController.addChildToGroup);

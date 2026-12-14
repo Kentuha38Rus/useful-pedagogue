@@ -18,6 +18,7 @@ const TITLES = {
   '/finance': 'Финансы',
   '/settings': 'Настройки',
   '/consents': 'Реестр согласий',
+  '/audit-logs': 'Журнал действий',
   '/training': 'Обучение',
 };
 

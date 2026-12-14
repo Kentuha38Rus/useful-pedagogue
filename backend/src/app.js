@@ -20,6 +20,8 @@ const scheduleRoutes = require('./routes/scheduleRoutes');
 const platformRoutes = require('./routes/platformRoutes');
 const errorHandler = require('./utils/errorHandler');
 const logger = require('./utils/logger');
+const requestContext = require('./middleware/requestContext');
+const auditMiddleware = require('./middleware/auditMiddleware');
 
 const isProd = process.env.NODE_ENV === 'production';
 
@@ -70,6 +72,10 @@ app.use(cookieParser());
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
+// Единый request id и журнал действий. Аудит не влияет на ответы.
+app.use(requestContext);
+app.use(auditMiddleware);
+
 app.use(morgan(isProd ? 'combined' : 'dev', {
   stream: { write: (msg) => logger.info(msg.trim()) },
 }));
@@ -113,6 +119,7 @@ require('./sockets/chatSocket')(io);
 require('./jobs/reminderJob')(io);
 const { registerRecurringLessonsJob } = require('./jobs/recurringLessonsJob');
 registerRecurringLessonsJob();
+require('./jobs/auditRetentionJob').start();
 
 // ---- Error handler ----
 app.use(errorHandler);

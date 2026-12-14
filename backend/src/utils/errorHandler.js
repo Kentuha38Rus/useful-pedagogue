@@ -27,6 +27,9 @@ const errorHandler = (err, req, res, next) => {
       ? 'Internal Server Error'
       : message;
 
+  // Внутренний текст ошибки для журнала аудита; клиенту отдаём safeMessage.
+  res.locals.auditError = String(message).slice(0, 1000);
+
   res.status(status).json({
     success: false,
     message: safeMessage,

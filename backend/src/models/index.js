@@ -25,6 +25,7 @@ const FinanceTransaction = require('./FinanceTransaction')(sequelize, Sequelize.
 const FinanceCharge = require('./FinanceCharge')(sequelize, Sequelize.DataTypes);
 const FinancePayment = require('./FinancePayment')(sequelize, Sequelize.DataTypes);
 const UserConsent = require('./UserConsent')(sequelize, Sequelize.DataTypes);
+const AuditLog = require('./AuditLog')(sequelize, Sequelize.DataTypes);
 
 // ---- Связь с тенантом (для всех доменных сущностей) ----
 Tenant.hasMany(User, { foreignKey: 'tenantId', as: 'users' });
@@ -217,6 +218,7 @@ const db = {
   FinanceCharge,
   FinancePayment,
   UserConsent,
+  AuditLog,
 };
 
 Object.keys(db).forEach((modelName) => {

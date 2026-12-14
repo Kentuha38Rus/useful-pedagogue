@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import api from '../../utils/api';
 import { getErrorMessage } from '../../utils/errors';
@@ -80,6 +81,9 @@ const PlatformPage = () => {
         <div className={styles.title}>Платформа: тенанты</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <span className={styles.userBadge}>{user?.email}</span>
+          <Link to="/platform/audit" className={styles.btn}>
+            Журнал действий
+          </Link>
           <button className={styles.btn} onClick={() => setShowCreate(true)}>
             + Создать тенант
           </button>

@@ -210,7 +210,6 @@ exports.createChild = async (req, res, next) => {
       surname: normalizeText(req.body.surname),
       name: normalizeText(req.body.name),
       birthDate: req.body.birthDate,
-      diagnosis: normalizeText(req.body.diagnosis),
       allergies: normalizeText(req.body.allergies),
       contraindications: normalizeText(req.body.contraindications),
       photoConsent,
@@ -243,7 +242,6 @@ exports.updateChild = async (req, res, next) => {
     const textFields = [
       'surname',
       'name',
-      'diagnosis',
       'allergies',
       'contraindications',
       'extraInfo',

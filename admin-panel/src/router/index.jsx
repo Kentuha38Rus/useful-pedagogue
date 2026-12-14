@@ -18,6 +18,7 @@ const SalaryPage = lazy(() => import('../pages/Salary/SalaryPage'));
 const ChatsPage = lazy(() => import('../pages/Chats/ChatsPage'));
 const SettingsPage = lazy(() => import('../pages/Settings/SettingsPage'));
 const ConsentsPage = lazy(() => import('../pages/Consents/ConsentsPage'));
+const AuditLogsPage = lazy(() => import('../pages/Audit/AuditLogsPage'));
 
 const PageLoader = () => (
   <div style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>
@@ -187,6 +188,17 @@ const AppRouter = () => {
           <PrivateRoute>
             <AdminLayout>
               <ConsentsPage />
+            </AdminLayout>
+          </PrivateRoute>
+        }
+      />
+
+      <Route
+        path="/audit-logs"
+        element={
+          <PrivateRoute>
+            <AdminLayout>
+              <AuditLogsPage />
             </AdminLayout>
           </PrivateRoute>
         }

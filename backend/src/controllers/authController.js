@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const QRCode = require('qrcode');
 const authService = require('../services/authService');
 const twoFactorService = require('../services/twoFactorService');
+const auditService = require('../services/auditService');
 const redis = require('../config/redis');
 const { refreshSecret, algorithm } = require('../config/jwt');
 const { Tenant, User, UserConsent } = require('../models');
@@ -34,6 +35,18 @@ const issueSession = (res, user) => {
 const challengeError = (res, message = 'Сессия подтверждения истекла. Войдите заново.') =>
   res.status(401).json({ success: false, message });
 
+const auditAuth = (req, action, options = {}) =>
+  auditService.log({
+    req,
+    action,
+    entityType: 'auth',
+    ...options,
+    metadata: {
+      ...(options.metadata || {}),
+      client: req.body?.client === 'admin-panel' ? 'admin-panel' : 'pwa',
+    },
+  });
+
 const setRefreshTokenCookie = (res, refreshToken) => {
   res.cookie('refreshToken', refreshToken, {
     httpOnly: true,
@@ -47,6 +60,14 @@ exports.register = async (req, res, next) => {
   try {
     const user = await authService.register(req.body);
     const tenant = await Tenant.findByPk(user.tenantId, { attributes: ['id', 'slug', 'name'] });
+    await auditAuth(req, 'auth.register', {
+      actor: user,
+      entityId: user.id,
+      changes: { role: user.role },
+      metadata: {
+        identifier: auditService.maskIdentifier(user.email || user.username),
+      },
+    });
     res.status(201).json({
       success: true,
       user: {
@@ -56,23 +77,55 @@ exports.register = async (req, res, next) => {
         hasConsented: Boolean(user.hasConsented),
       },
     });
-  } catch (error) { next(error); }
+  } catch (error) {
+    await auditAuth(req, 'auth.register_failed', {
+      result: 'failure',
+      statusCode: error.status || 400,
+      errorMessage: error.message,
+      metadata: {
+        identifier: auditService.maskIdentifier(
+          req.body?.email || req.body?.username
+        ),
+      },
+    });
+    next(error);
+  }
 };
 
 exports.login = async (req, res, next) => {
+  const identifier =
+    req.body?.identifier || req.body?.email || req.body?.username;
+  const client = req.body?.client === 'admin-panel' ? 'admin-panel' : 'pwa';
+  let user = null;
+
   try {
-    const identifier = req.body.identifier || req.body.email || req.body.username;
-    const { password } = req.body;
-    const client = req.body.client === 'admin-panel' ? 'admin-panel' : 'pwa';
+    const { password } = req.body || {};
 
     if (!identifier || !password) {
+      await auditAuth(req, 'auth.login_failed', {
+        result: 'failure',
+        statusCode: 400,
+        metadata: {
+          reason: 'missing_credentials',
+          identifier: auditService.maskIdentifier(identifier),
+        },
+      });
       return res.status(400).json({ success: false, message: 'Identifier and password are required' });
     }
 
-    const { user } = await authService.login(identifier, password);
+    ({ user } = await authService.login(identifier, password));
 
     // Админ Центра не должен обходить 2FA через PWA — только админ-панель.
     if (user.role === 'admin' && client !== 'admin-panel') {
+      await auditAuth(req, 'auth.login_blocked', {
+        actor: user,
+        result: 'failure',
+        statusCode: 403,
+        metadata: {
+          reason: 'admin_requires_admin_panel',
+          identifier: auditService.maskIdentifier(identifier),
+        },
+      });
       return res.status(403).json({
         success: false,
         code: 'USE_ADMIN_PANEL',
@@ -82,6 +135,12 @@ exports.login = async (req, res, next) => {
 
     if (isPrivileged(user.role)) {
       if (!twoFactorService.isEncryptionConfigured()) {
+        await auditAuth(req, 'auth.login_blocked', {
+          actor: user,
+          result: 'failure',
+          statusCode: 503,
+          metadata: { reason: '2fa_not_configured' },
+        });
         return res.status(503).json({
           success: false,
           code: 'TWO_FACTOR_NOT_CONFIGURED',
@@ -98,6 +157,17 @@ exports.login = async (req, res, next) => {
         client,
       });
 
+      await auditAuth(req, 'auth.login_password', {
+        actor: user,
+        entityId: user.id,
+        changes: { role: user.role },
+        metadata: {
+          requires2FA: true,
+          mode,
+          identifier: auditService.maskIdentifier(identifier),
+        },
+      });
+
       return res.json({
         success: true,
         requires2FA: true,
@@ -107,8 +177,27 @@ exports.login = async (req, res, next) => {
       });
     }
 
+    await auditAuth(req, 'auth.login', {
+      actor: user,
+      entityId: user.id,
+      changes: { role: user.role },
+      metadata: { identifier: auditService.maskIdentifier(identifier) },
+    });
+
     res.json({ success: true, ...issueSession(res, user) });
-  } catch (error) { next(error); }
+  } catch (error) {
+    await auditAuth(req, 'auth.login_failed', {
+      actor: user,
+      result: 'failure',
+      statusCode: error.status || 401,
+      errorMessage: error.message,
+      metadata: {
+        reason: 'invalid_credentials',
+        identifier: auditService.maskIdentifier(identifier),
+      },
+    });
+    next(error);
+  }
 };
 
 exports.refresh = async (req, res, next) => {
@@ -191,6 +280,13 @@ exports.consent = async (req, res, next) => {
       });
       await user.update({ hasConsented: true });
 
+      await auditAuth(req, 'auth.consent', {
+        actor: user,
+        entityId: user.id,
+        changes: { agreedToPush },
+        metadata: { consentVersion, duplicate: true },
+      });
+
       return res.status(200).json({
         success: true,
         hasConsented: true,
@@ -210,6 +306,13 @@ exports.consent = async (req, res, next) => {
     });
 
     await user.update({ hasConsented: true });
+
+    await auditAuth(req, 'auth.consent', {
+      actor: user,
+      entityId: user.id,
+      changes: { agreedToPush },
+      metadata: { consentVersion, duplicate: false },
+    });
 
     res.status(201).json({
       success: true,
@@ -262,6 +365,12 @@ exports.setupTwoFactor = async (req, res, next) => {
       color: { dark: '#1f3a5f', light: '#ffffff' },
     });
 
+    await auditAuth(req, 'auth.2fa_setup', {
+      actor: user,
+      entityId: user.id,
+      metadata: { method: 'totp' },
+    });
+
     res.json({ success: true, secret, otpauth, qrDataUrl });
   } catch (error) {
     next(error);
@@ -283,6 +392,13 @@ exports.enableTwoFactor = async (req, res, next) => {
     const secret = twoFactorService.decryptSecret(challenge.setupSecret);
     if (!twoFactorService.verifyTotp(secret, code)) {
       await twoFactorService.incrementAttempts(challenge.userId);
+      await auditAuth(req, 'auth.2fa_enable_failed', {
+        entityId: challenge.userId,
+        tenantId: challenge.tenantId || null,
+        result: 'failure',
+        statusCode: 401,
+        metadata: { method: 'totp' },
+      });
       return res.status(401).json({ success: false, message: 'Неверный код. Проверьте время на телефоне.' });
     }
 
@@ -302,6 +418,12 @@ exports.enableTwoFactor = async (req, res, next) => {
 
     await twoFactorService.resetAttempts(user.id);
     await twoFactorService.deleteChallenge(challengeToken);
+
+    await auditAuth(req, 'auth.2fa_enabled', {
+      actor: user,
+      entityId: user.id,
+      metadata: { method: 'totp' },
+    });
 
     res.json({
       success: true,
@@ -333,12 +455,25 @@ exports.verifyTwoFactor = async (req, res, next) => {
     const secret = twoFactorService.decryptSecret(user.twoFactorSecret);
     if (!twoFactorService.verifyTotp(secret, code)) {
       await twoFactorService.incrementAttempts(user.id);
+      await auditAuth(req, 'auth.2fa_verify_failed', {
+        actor: user,
+        entityId: user.id,
+        result: 'failure',
+        statusCode: 401,
+        metadata: { method: 'totp' },
+      });
       return res.status(401).json({ success: false, message: 'Неверный код. Проверьте время на телефоне.' });
     }
 
     await twoFactorService.resetAttempts(user.id);
     await user.update({ twoFactorLastUsedAt: new Date() });
     await twoFactorService.deleteChallenge(challengeToken);
+
+    await auditAuth(req, 'auth.2fa_verified', {
+      actor: user,
+      entityId: user.id,
+      metadata: { method: 'totp' },
+    });
 
     res.json({ success: true, ...issueSession(res, user) });
   } catch (error) {
@@ -366,12 +501,25 @@ exports.recoveryTwoFactor = async (req, res, next) => {
     const valid = await twoFactorService.verifyRecoveryCode(user, code);
     if (!valid) {
       await twoFactorService.incrementAttempts(user.id);
+      await auditAuth(req, 'auth.2fa_recovery_failed', {
+        actor: user,
+        entityId: user.id,
+        result: 'failure',
+        statusCode: 401,
+        metadata: { method: 'recovery_code' },
+      });
       return res.status(401).json({ success: false, message: 'Неверный код восстановления.' });
     }
 
     await twoFactorService.resetAttempts(user.id);
     await user.update({ twoFactorLastUsedAt: new Date() });
     await twoFactorService.deleteChallenge(challengeToken);
+
+    await auditAuth(req, 'auth.2fa_recovery_used', {
+      actor: user,
+      entityId: user.id,
+      metadata: { method: 'recovery_code' },
+    });
 
     res.json({ success: true, usedRecoveryCode: true, ...issueSession(res, user) });
   } catch (error) {
@@ -407,6 +555,13 @@ exports.disableTwoFactor = async (req, res, next) => {
     }
     const passwordOk = await bcrypt.compare(String(password || ''), user.passwordHash);
     if (!passwordOk) {
+      await auditAuth(req, 'auth.2fa_disable_failed', {
+        actor: user,
+        entityId: user.id,
+        result: 'failure',
+        statusCode: 401,
+        metadata: { reason: 'bad_password' },
+      });
       return res.status(401).json({ success: false, message: 'Неверный пароль.' });
     }
     if (!(await twoFactorService.checkRateLimit(user.id))) {
@@ -415,6 +570,13 @@ exports.disableTwoFactor = async (req, res, next) => {
     const secret = twoFactorService.decryptSecret(user.twoFactorSecret);
     if (!twoFactorService.verifyTotp(secret, code)) {
       await twoFactorService.incrementAttempts(user.id);
+      await auditAuth(req, 'auth.2fa_disable_failed', {
+        actor: user,
+        entityId: user.id,
+        result: 'failure',
+        statusCode: 401,
+        metadata: { reason: 'bad_code' },
+      });
       return res.status(401).json({ success: false, message: 'Неверный код.' });
     }
 
@@ -426,6 +588,13 @@ exports.disableTwoFactor = async (req, res, next) => {
       twoFactorLastUsedAt: null,
     });
     await twoFactorService.resetAttempts(user.id);
+
+    await auditAuth(req, 'auth.2fa_disabled', {
+      actor: user,
+      entityId: user.id,
+      metadata: { method: 'totp' },
+    });
+
     res.json({ success: true, twoFactorEnabled: false });
   } catch (error) {
     next(error);
@@ -442,6 +611,13 @@ exports.regenerateRecoveryCodes = async (req, res, next) => {
     }
     const passwordOk = await bcrypt.compare(String(password || ''), user.passwordHash);
     if (!passwordOk) {
+      await auditAuth(req, 'auth.2fa_recovery_codes_failed', {
+        actor: user,
+        entityId: user.id,
+        result: 'failure',
+        statusCode: 401,
+        metadata: { reason: 'bad_password' },
+      });
       return res.status(401).json({ success: false, message: 'Неверный пароль.' });
     }
     if (!(await twoFactorService.checkRateLimit(user.id))) {
@@ -450,6 +626,13 @@ exports.regenerateRecoveryCodes = async (req, res, next) => {
     const secret = twoFactorService.decryptSecret(user.twoFactorSecret);
     if (!twoFactorService.verifyTotp(secret, code)) {
       await twoFactorService.incrementAttempts(user.id);
+      await auditAuth(req, 'auth.2fa_recovery_codes_failed', {
+        actor: user,
+        entityId: user.id,
+        result: 'failure',
+        statusCode: 401,
+        metadata: { reason: 'bad_code' },
+      });
       return res.status(401).json({ success: false, message: 'Неверный код.' });
     }
 
@@ -457,6 +640,13 @@ exports.regenerateRecoveryCodes = async (req, res, next) => {
     const hashes = await twoFactorService.hashRecoveryCodes(recoveryCodes);
     await user.update({ twoFactorRecoveryCodes: hashes });
     await twoFactorService.resetAttempts(user.id);
+
+    await auditAuth(req, 'auth.2fa_recovery_codes_regenerated', {
+      actor: user,
+      entityId: user.id,
+      metadata: { method: 'totp' },
+    });
+
     res.json({ success: true, recoveryCodes });
   } catch (error) {
     next(error);

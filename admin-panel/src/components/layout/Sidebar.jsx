@@ -31,6 +31,7 @@ const Sidebar = ({ isOpen = false, onNavigate }) => {
     { to: '/chats', label: 'Чаты', icon: 'chatsCircle', badge: unreadTotal },
     { to: '/settings', label: 'Настройки', icon: 'gearSix' },
     { to: '/consents', label: 'Реестр согласий', icon: 'checkCircle' },
+    { to: '/audit-logs', label: 'Журнал действий', icon: 'clock' },
     { to: '/training', label: 'Обучение', icon: 'graduationCap' },
   ];
 

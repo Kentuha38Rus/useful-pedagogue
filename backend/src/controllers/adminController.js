@@ -19,6 +19,7 @@ const { Op } = require('sequelize');
 const bcrypt = require('bcryptjs');
 const notificationService = require('../services/notificationService');
 const ChatService = require('../services/chatService');
+const auditQueryService = require('../services/auditQueryService');
 const { computeSalaryReport } = require('../services/salaryService');
 const { sendChatPush } = require('../utils/chatPush');
 const {
@@ -867,6 +868,17 @@ class AdminController {
         totalPages: Math.ceil(count / limit),
         users: rows,
       });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // ----- Журнал действий -----
+  static async getAuditLogs(req, res, next) {
+    try {
+      const tid = requireTenant(req);
+      const result = await auditQueryService.listAuditLogs(req.query, tid);
+      res.status(200).json({ success: true, ...result });
     } catch (error) {
       next(error);
     }

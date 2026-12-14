@@ -24,10 +24,6 @@ module.exports = (sequelize) => {
       allowNull: true,
     },
     // Медицинская карта ребёнка (заполняет администратор)
-    diagnosis: {
-      type: DataTypes.TEXT,
-      allowNull: true,
-    },
     allergies: {
       type: DataTypes.TEXT,
       allowNull: true,
