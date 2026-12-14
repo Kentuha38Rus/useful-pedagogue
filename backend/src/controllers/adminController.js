@@ -884,6 +884,16 @@ class AdminController {
     }
   }
 
+  static async getAuditStats(req, res, next) {
+    try {
+      const tid = requireTenant(req);
+      const stats = await auditQueryService.getAuditStats(req.query, tid);
+      res.status(200).json({ success: true, ...stats });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   // ----- Реестр электронных согласий -----
   static async getConsents(req, res, next) {
     try {

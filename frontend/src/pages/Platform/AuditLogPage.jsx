@@ -2,25 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../utils/api';
 import { getErrorMessage } from '../../utils/errors';
-
-const ACTION_LABELS = {
-  'auth.login': 'Вход',
-  'auth.login_password': 'Вход: пароль подтверждён',
-  'auth.login_failed': 'Неудачный вход',
-  'auth.login_blocked': 'Вход заблокирован',
-  'auth.register': 'Регистрация',
-  'auth.consent': 'Согласие на обработку данных',
-  'auth.2fa_enabled': '2FA включена',
-  'auth.2fa_verified': '2FA подтверждена',
-  'auth.2fa_disabled': '2FA отключена',
-};
-
-const roleLabel = (role) => {
-  if (role === 'admin') return 'Администратор';
-  if (role === 'teacher') return 'Преподаватель';
-  if (role === 'platform_admin') return 'Платформа';
-  return role || '—';
-};
+import {
+  actionLabel,
+  entityLabel,
+  roleLabel,
+  resultLabel,
+} from '../../utils/auditLabels';
 
 const formatDate = (value) => {
   if (!value) return '—';
@@ -39,6 +26,7 @@ const AuditLogPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState(null);
+  const [stats, setStats] = useState(null);
   const [filters, setFilters] = useState({
     search: '',
     action: '',
@@ -62,6 +50,12 @@ const AuditLogPage = () => {
       setPagination(
         data?.pagination || { page: 1, pages: 1, total: 0 }
       );
+      try {
+        const statsResponse = await api.get('/platform/audit-logs/stats', { params });
+        setStats(statsResponse.data);
+      } catch (_) {
+        setStats(null);
+      }
     } catch (err) {
       setError(getErrorMessage(err, 'Не удалось загрузить журнал'));
     } finally {
@@ -106,9 +100,9 @@ const AuditLogPage = () => {
           row.tenant_name || '',
           row.actor_name || '',
           roleLabel(row.actor_role),
-          ACTION_LABELS[row.action] || row.action || '',
-          [row.entity_type, row.entity_id].filter(Boolean).join(' / '),
-          row.result === 'success' ? 'Успешно' : 'Ошибка',
+          actionLabel(row),
+          [entityLabel(row.entity_type), row.entity_id].filter(Boolean).join(' / '),
+          resultLabel(row.result),
           row.ip || '',
           row.request_id || '',
         ]
@@ -278,6 +272,60 @@ const AuditLogPage = () => {
 
         {error && <div style={errorStyle}>{error}</div>}
 
+        {stats && (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+              gap: 12,
+            }}
+          >
+            <div style={statCardStyle}>
+              <div style={statLabelStyle}>Всего событий</div>
+              <div style={statValueStyle}>{stats.total ?? 0}</div>
+            </div>
+            <div style={statCardStyle}>
+              <div style={statLabelStyle}>Ошибок</div>
+              <div
+                style={{
+                  ...statValueStyle,
+                  color: stats.failures ? '#b91c1c' : '#166534',
+                }}
+              >
+                {stats.failures ?? 0}
+              </div>
+            </div>
+            <div style={statCardStyle}>
+              <div style={statLabelStyle}>Сотрудников</div>
+              <div style={statValueStyle}>{stats.uniqueActors ?? 0}</div>
+            </div>
+            <div style={{ ...statCardStyle, gridColumn: 'span 2' }}>
+              <div style={statLabelStyle}>Топ действий</div>
+              {(stats.topActions || []).length === 0 ? (
+                <div style={{ fontSize: 13, color: '#64748b', marginTop: 6 }}>
+                  Пока нет данных
+                </div>
+              ) : (
+                (stats.topActions || []).slice(0, 5).map((item) => (
+                  <div
+                    key={item.action}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                      fontSize: 13,
+                      padding: '3px 0',
+                    }}
+                  >
+                    <span>{actionLabel(item.action)}</span>
+                    <strong>{item.count}</strong>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
         <div
           style={{
             background: '#fff',
@@ -324,14 +372,14 @@ const AuditLogPage = () => {
                       </td>
                       <td style={tdStyle}>
                         <div>
-                          {ACTION_LABELS[row.action] || row.action || '—'}
+                          {actionLabel(row)}
                         </div>
                         <div style={{ color: '#64748b', fontSize: 11 }}>
                           {row.action}
                         </div>
                       </td>
                       <td style={tdStyle}>
-                        {[row.entity_type, row.entity_id]
+                        {[entityLabel(row.entity_type), row.entity_id]
                           .filter(Boolean)
                           .join(' / ') || '—'}
                       </td>
@@ -347,7 +395,7 @@ const AuditLogPage = () => {
                               row.result === 'success' ? '#166534' : '#991b1b',
                           }}
                         >
-                          {row.result === 'success' ? 'Успешно' : 'Ошибка'}
+                          {resultLabel(row.result)}
                         </span>
                       </td>
                       <td style={tdStyle}>{row.ip || '—'}</td>
@@ -439,7 +487,7 @@ const AuditLogPage = () => {
               }}
             >
               <h2 style={{ margin: 0, fontSize: 18 }}>
-                {ACTION_LABELS[selected.action] || selected.action}
+                {actionLabel(selected)}
               </h2>
               <button
                 type="button"
@@ -467,7 +515,7 @@ const AuditLogPage = () => {
               {JSON.stringify(
                 {
                   action: selected.action,
-                  entity: [selected.entity_type, selected.entity_id]
+                  entity: [entityLabel(selected.entity_type), selected.entity_id]
                     .filter(Boolean)
                     .join(' / '),
                   result: selected.result,
@@ -528,5 +576,13 @@ const errorStyle = {
 };
 const thStyle = { padding: '10px 12px', fontSize: 12, color: '#475569' };
 const tdStyle = { padding: '10px 12px', verticalAlign: 'top' };
+const statCardStyle = {
+  background: '#fff',
+  border: '1px solid #e2e8f0',
+  borderRadius: 12,
+  padding: 14,
+};
+const statLabelStyle = { fontSize: 12, color: '#64748b' };
+const statValueStyle = { fontSize: 26, fontWeight: 700, marginTop: 4 };
 
 export default AuditLogPage;

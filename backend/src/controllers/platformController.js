@@ -33,6 +33,19 @@ class PlatformController {
     }
   }
 
+  // GET /api/platform/audit-logs/stats
+  static async getAuditStats(req, res, next) {
+    try {
+      const tenantId = req.query.tenantId
+        ? String(req.query.tenantId)
+        : null;
+      const stats = await auditQueryService.getAuditStats(req.query, tenantId);
+      res.json({ success: true, ...stats });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   // GET /api/platform/tenants/:id
   static async getTenant(req, res, next) {
     try {

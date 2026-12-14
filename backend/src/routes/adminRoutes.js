@@ -31,6 +31,7 @@ router.delete('/users/:id', AdminController.deleteUser);
 router.get('/consents', AdminController.getConsents);
 
 // Журнал действий (аудит)
+router.get('/audit-logs/stats', AdminController.getAuditStats);
 router.get('/audit-logs', AdminController.getAuditLogs);
 
 // Дети и группы (специальные маршруты — до /groups/:id)

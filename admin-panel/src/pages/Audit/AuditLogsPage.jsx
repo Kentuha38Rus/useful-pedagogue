@@ -2,34 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '../../utils/api';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
-
-const ACTION_LABELS = {
-  'auth.login': 'Вход',
-  'auth.login_password': 'Вход: пароль подтверждён',
-  'auth.login_failed': 'Неудачный вход',
-  'auth.login_blocked': 'Вход заблокирован',
-  'auth.register': 'Регистрация',
-  'auth.register_failed': 'Неудачная регистрация',
-  'auth.consent': 'Согласие на обработку данных',
-  'auth.2fa_setup': 'Настройка 2FA',
-  'auth.2fa_enabled': '2FA включена',
-  'auth.2fa_enable_failed': 'Ошибка включения 2FA',
-  'auth.2fa_verified': '2FA подтверждена',
-  'auth.2fa_verify_failed': 'Неверный код 2FA',
-  'auth.2fa_recovery_used': 'Вход по коду восстановления',
-  'auth.2fa_recovery_failed': 'Неверный код восстановления',
-  'auth.2fa_disabled': '2FA отключена',
-  'auth.2fa_disable_failed': 'Ошибка отключения 2FA',
-  'auth.2fa_recovery_codes_regenerated': 'Коды восстановления перевыпущены',
-  'auth.2fa_recovery_codes_failed': 'Ошибка перевыпуска кодов',
-};
-
-const roleLabel = (role) => {
-  if (role === 'admin') return 'Администратор';
-  if (role === 'teacher') return 'Преподаватель';
-  if (role === 'platform_admin') return 'Платформа';
-  return role || '—';
-};
+import {
+  actionLabel,
+  entityLabel,
+  roleLabel,
+  resultLabel,
+} from '../../utils/auditLabels';
 
 const formatDate = (value) => {
   if (!value) return '—';
@@ -39,14 +17,6 @@ const formatDate = (value) => {
     return String(value);
   }
 };
-
-const actionLabel = (row) => {
-  const label = ACTION_LABELS[row.action];
-  if (label) return label;
-  return row.action || '—';
-};
-
-const resultLabel = (result) => (result === 'success' ? 'Успешно' : 'Ошибка');
 
 const escapeCsv = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
 
@@ -61,6 +31,7 @@ const AuditLogsPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState(null);
+  const [stats, setStats] = useState(null);
 
   const [filters, setFilters] = useState({
     search: '',
@@ -86,6 +57,12 @@ const AuditLogsPage = () => {
       setPagination(
         data?.pagination || { page: 1, pages: 1, total: 0, limit: 25 }
       );
+      try {
+        const statsResponse = await api.get('/admin/audit-logs/stats', { params });
+        setStats(statsResponse.data);
+      } catch (_) {
+        setStats(null);
+      }
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -139,7 +116,7 @@ const AuditLogsPage = () => {
           row.actor_name || '',
           roleLabel(row.actor_role),
           actionLabel(row),
-          [row.entity_type, row.entity_id].filter(Boolean).join(' / '),
+          [entityLabel(row.entity_type), row.entity_id].filter(Boolean).join(' / '),
           resultLabel(row.result),
           row.ip || '',
           row.request_id || '',
@@ -184,6 +161,67 @@ const AuditLogsPage = () => {
           Скачать CSV
         </Button>
       </div>
+
+      {stats && (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+            gap: 12,
+            marginBottom: 16,
+          }}
+        >
+          <Card style={{ padding: 14 }}>
+            <div style={{ fontSize: 12, color: '#64748b' }}>Всего событий</div>
+            <div style={{ fontSize: 26, fontWeight: 700, marginTop: 4 }}>
+              {stats.total ?? 0}
+            </div>
+          </Card>
+          <Card style={{ padding: 14 }}>
+            <div style={{ fontSize: 12, color: '#64748b' }}>Ошибок</div>
+            <div
+              style={{
+                fontSize: 26,
+                fontWeight: 700,
+                marginTop: 4,
+                color: stats.failures ? '#b91c1c' : '#166534',
+              }}
+            >
+              {stats.failures ?? 0}
+            </div>
+          </Card>
+          <Card style={{ padding: 14 }}>
+            <div style={{ fontSize: 12, color: '#64748b' }}>Сотрудников</div>
+            <div style={{ fontSize: 26, fontWeight: 700, marginTop: 4 }}>
+              {stats.uniqueActors ?? 0}
+            </div>
+          </Card>
+          <Card style={{ padding: 14, gridColumn: 'span 2' }}>
+            <div style={{ fontSize: 12, color: '#64748b' }}>Топ действий</div>
+            {(stats.topActions || []).length === 0 ? (
+              <div style={{ fontSize: 13, color: '#64748b', marginTop: 6 }}>
+                Пока нет данных
+              </div>
+            ) : (
+              (stats.topActions || []).slice(0, 5).map((item) => (
+                <div
+                  key={item.action}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    fontSize: 13,
+                    padding: '3px 0',
+                  }}
+                >
+                  <span>{actionLabel(item.action)}</span>
+                  <strong>{item.count}</strong>
+                </div>
+              ))
+            )}
+          </Card>
+        </div>
+      )}
 
       <Card style={{ marginBottom: 16 }}>
         <form
@@ -338,7 +376,7 @@ const AuditLogsPage = () => {
                       </div>
                     </td>
                     <td data-label="Объект">
-                      {[row.entity_type, row.entity_id]
+                      {[entityLabel(row.entity_type), row.entity_id]
                         .filter(Boolean)
                         .join(' / ') || '—'}
                     </td>
@@ -487,7 +525,7 @@ const AuditLogsPage = () => {
               <dd style={{ margin: 0 }}>{selected.action}</dd>
               <dt style={{ color: '#64748b' }}>Объект</dt>
               <dd style={{ margin: 0 }}>
-                {[selected.entity_type, selected.entity_id]
+                {[entityLabel(selected.entity_type), selected.entity_id]
                   .filter(Boolean)
                   .join(' / ') || '—'}
               </dd>

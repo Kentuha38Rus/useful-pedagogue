@@ -1,4 +1,4 @@
-const { Op } = require('sequelize');
+const { Op, fn, col } = require('sequelize');
 const { AuditLog } = require('../models');
 
 function positiveInt(value, fallback, max) {
@@ -87,4 +87,45 @@ async function listAuditLogs(query = {}, tenantId = null) {
   };
 }
 
-module.exports = { buildWhere, listAuditLogs };
+async function getAuditStats(query = {}, tenantId = null) {
+  const where = buildWhere({
+    tenantId,
+    action: query.action,
+    entityType: query.entityType,
+    entityId: query.entityId,
+    actorId: query.actorId,
+    result: query.result,
+    from: query.from,
+    to: query.to,
+    search: query.search,
+  });
+
+  const [total, failures, uniqueActors, topActions] = await Promise.all([
+    AuditLog.count({ where }),
+    AuditLog.count({ where: { ...where, result: 'failure' } }),
+    AuditLog.count({ where, distinct: true, col: 'actor_id' }),
+    AuditLog.findAll({
+      where,
+      attributes: [
+        'action',
+        [fn('COUNT', col('id')), 'count'],
+      ],
+      group: ['action'],
+      order: [[fn('COUNT', col('id')), 'DESC']],
+      limit: 8,
+      raw: true,
+    }),
+  ]);
+
+  return {
+    total,
+    failures,
+    uniqueActors,
+    topActions: topActions.map((row) => ({
+      action: row.action,
+      count: Number(row.count) || 0,
+    })),
+  };
+}
+
+module.exports = { buildWhere, listAuditLogs, getAuditStats };

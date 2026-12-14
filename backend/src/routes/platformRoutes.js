@@ -9,6 +9,7 @@ router.use(auth);
 router.use(requirePlatformAdmin);
 
 router.get('/tenants', PlatformController.listTenants);
+router.get('/audit-logs/stats', PlatformController.getAuditStats);
 router.get('/audit-logs', PlatformController.getAuditLogs);
 router.get('/tenants/:id', PlatformController.getTenant);
 router.post('/tenants', PlatformController.createTenant);
