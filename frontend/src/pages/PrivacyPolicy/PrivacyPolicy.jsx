@@ -8,7 +8,7 @@ const PrivacyPolicy = () => {
       <div className={styles.container}>
         <h1>Политика в отношении обработки персональных данных</h1>
         <p className={styles.updated}>
-          Редакция 1.1 от 25.12.2026. Действует для платформы «Juurnal».
+          Редакция 1.2 от 25.12.2026. Действует для платформы «Juurnal».
         </p>
 
         <h2>1. Общие положения</h2>
@@ -96,7 +96,7 @@ const PrivacyPolicy = () => {
         </p>
         <p>
           <strong>6.2. Техническая поддержка:</strong> по вопросам работы
-          Платформы — PolyakovBY@yandex.ru. По вопросам персональных данных
+          Платформы — juurnal@yandex.ru. По вопросам персональных данных
           обращайтесь в Центр.
         </p>
 
@@ -113,8 +113,8 @@ const PrivacyPolicy = () => {
           Детский центр.
         </p>
         <p>
-          Техническая поддержка Платформы: Поляков Борис Юрьевич, email{' '}
-          <a href="mailto:PolyakovBY@yandex.ru">PolyakovBY@yandex.ru</a>.
+          Техническая поддержка Платформы: email{' '}
+          <a href="mailto:juurnal@yandex.ru">juurnal@yandex.ru</a>.
         </p>
 
         <Link to="/login" className={styles.back}>
