@@ -95,7 +95,10 @@ module.exports = (sequelize) => {
 
   // Никогда не отдаём секрет TOTP и хеши кодов восстановления наружу.
   User.prototype.toJSON = function toJSON() {
-    const values = { ...this.get() };
+    // plain: true обязателен — иначе включённые группы/дети остаются
+    // Sequelize-моделями и дают цикл при сборке карточки учителя.
+    const values = this.get({ plain: true });
+    delete values.passwordHash;
     delete values.twoFactorSecret;
     delete values.twoFactorRecoveryCodes;
     return values;
